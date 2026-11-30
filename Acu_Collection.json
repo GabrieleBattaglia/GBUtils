@@ -39441,5 +39441,83 @@
             70,
             30
         ]
+    },
+    "orologic_patta_rifiutata": {
+        "descrizione": "Orologic, Orolichess: il rifiuto della patta offerta dall'avversario arrivato a Lichess, col comando nodraw. Sinusoide, una scivolata che sale di una quinta, dal sol 5 al re 6, venendo da destra verso il centro, e una che ridiscende uguale tornando a destra, come un'offerta rimandata a chi l'ha fatta; 160 ms. Diverso da orologic_patta_offerta, onda triangolare che sale verso destra con l'eco, dal suono dell'offerta che arriva, tre note do, sol, do scritte nel codice, e da orologic_prompt_salvato e orologic_prompt_predefinito, una scivolata sola. Va bene per ogni proposta respinta.",
+        "usato_da": [
+            "orologic"
+        ],
+        "score": [
+            [
+                "g5.d6",
+                0.06,
+                "0.6.0",
+                -0.1
+            ],
+            [
+                "p",
+                0.02,
+                0,
+                0.0
+            ],
+            [
+                "d6.g5",
+                0.08,
+                "0.0.6",
+                -0.12
+            ]
+        ],
+        "kind": 1,
+        "adsr": [
+            5,
+            15,
+            70,
+            30
+        ]
+    },
+    "orologic_ritiro_rifiutato": {
+        "descrizione": "Orologic, Orolichess: il rifiuto del ritiro chiesto dall'avversario arrivato a Lichess, col comando notakeback. Onda triangolare, una scivolata breve che scende dal do 6 al sol 5, da destra, e due colpi fermi di sol 4 al centro, come chi dice che la mossa resta dov'è; 210 ms. Diverso da orologic_ritiro_chiesto, tre scivolate di sinusoide da destra a sinistra, da due_cadute_di_quinta, due scivolate di sinusoide, e da orologic_allarme_4, due note di dente di sega più basse e più lunghe. Va bene per ogni richiesta di tornare indietro respinta.",
+        "usato_da": [
+            "orologic"
+        ],
+        "score": [
+            [
+                "c6.g5",
+                0.05,
+                0.4,
+                -0.1
+            ],
+            [
+                "p",
+                0.03,
+                0,
+                0.0
+            ],
+            [
+                "g4",
+                0.04,
+                0,
+                -0.08
+            ],
+            [
+                "p",
+                0.03,
+                0,
+                0.0
+            ],
+            [
+                "g4",
+                0.06,
+                0,
+                -0.08
+            ]
+        ],
+        "kind": 3,
+        "adsr": [
+            5,
+            15,
+            70,
+            30
+        ]
     }
 }
