@@ -3,7 +3,7 @@
 	Data concepimento: lunedì 3 febbraio 2020.
 	Raccoglitore di utilità per i miei programmi.
 	Spostamento su github in data 27/6/2024. Da usare come submodule per gli altri progetti.
-	V317 di lunedì 30 novembre 2026
+	V318 di lunedì 30 novembre 2026
 Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa ognuna, e come si chiama, sta nella sua docstring.
 	accorcia V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
 	Acusticator V8.9.19 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
@@ -38,6 +38,7 @@ Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa o
 	pulisci_residui V1.0.1 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
 	righe_informazioni V1.0.0 di venerdì 23 ottobre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
 	rileggi_dispositivi_audio V1.0.0 di giovedì 22 ottobre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
+	scarica V1.0.0 di lunedì 30 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
 	scegli_dispositivo_audio V1.1.1 di venerdì 18 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Fable 5.1, modalità auto)
 	scomponi_nota V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
 	sonify V8.0.0 di martedì 8 settembre 2026 - Gabriele Battaglia (IZ4APU), Stella, Gemini 3 Pro & ClaudIA (Claude Fable 5.1, modalità auto)
@@ -46,7 +47,7 @@ Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa o
 	Tastiera V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
 	update_checker V1.7.1 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
 '''
-VERSION = "317"
+VERSION = "318"
 # Il contesto SSL condiviso da tutte le connessioni sicure: si costruisce alla
 # prima richiesta, perche' caricare gli archivi dei certificati costa.
 _CONTESTO_SSL = None
@@ -485,44 +486,285 @@ def contesto_ssl():
         _CONTESTO_SSL = contesto
     return _CONTESTO_SSL
 
-def _scarica(url: str, destinazione: str, avanzamento=None, timeout: int = 30) -> int:
-    """Scarica un file e restituisce i byte presi, avvisando man mano a ogni
-    punto percentuale, quando il server dichiara la dimensione: senza
-    Content-Length la percentuale non si sa, e avanzamento non si chiama.
-    Sta fuori da perform_update perche' cosi' si puo' provare senza dover
-    aggiornare davvero un programma.
-    Legge a blocchi invece di usare urlretrieve, che non accetta un tempo
-    massimo: una connessione che si impianta senza chiudersi lasciava il
-    programma appeso per sempre. La verifica dei certificati resta attiva, e
-    passa da contesto_ssl: questo e' l'unico punto in cui il parco software
-    prende dalla rete codice che poi verra' eseguito."""
-    import urllib.request
+class EsitoScaricamento:
+	"""Come e' andato uno scaricamento di scarica. Vale vero solo se e'
+	arrivato tutto.
+	dati: i byte arrivati, quando scarica non ha una destinazione, anche se
+	  lo scaricamento si e' fermato a meta'; None quando li ha scritti su file,
+	  e allora il file tiene quello che e' arrivato.
+	arrivati: quanti byte sono arrivati.
+	dichiarati: quanti ne ha dichiarati il server, o None se non l'ha detto.
+	motivo: None se e' arrivato tutto; altrimenti perche' no:
+	  "fermato"   l'ha fermato il chiamante, con fermata;
+	  "scaduto"   e' passata la durata_massima;
+	  "rete"      la connessione non si e' aperta o si e' interrotta;
+	  "file"      la destinazione non si apre o non si scrive;
+	  "lunghezza" i byte arrivati non sono quelli dichiarati.
+	errore: l'eccezione di "rete" e di "file", altrimenti None. Con un errore
+	  HTTP e' una urllib.error.HTTPError, che ha il codice in .code; la sua
+	  connessione e' gia' chiusa. E' l'eccezione originale, e puo' contenere
+	  l'indirizzo: la HTTPError in .url, il ValueError di un indirizzo che non
+	  si capisce nel messaggio. Se l'indirizzo porta un segreto, il chiamante
+	  non mostri str(errore) cosi' com'e'.
+	I campi propri dell'esito e la sua rappresentazione non contengono
+	l'indirizzo ne' le intestazioni, perche' possono portare un token: di
+	errore la rappresentazione mostra solo il tipo."""
 
-    scaricato = 0
-    ultima_percentuale = -1
-    with urllib.request.urlopen(url, timeout=timeout, context=contesto_ssl()) as risposta:
-        try:
-            totale = int(risposta.headers.get("Content-Length") or 0)
-        except (TypeError, ValueError):
-            totale = 0
-        with open(destinazione, "wb") as f:
-            while True:
-                blocco = risposta.read(65536)
-                if not blocco:
-                    break
-                f.write(blocco)
-                scaricato += len(blocco)
-                if avanzamento:
-                    # Si avvisa al cambio di punto percentuale, non a ogni
-                    # blocco: mille annunci al secondo non li ascolta nessuno,
-                    # e con lo screen reader sarebbero un muro di parole.
-                    percentuale = int(scaricato * 100 / totale) if totale else -1
-                    if percentuale != ultima_percentuale:
-                        ultima_percentuale = percentuale
-                        avanzamento(scaricato, totale)
-    if totale and scaricato != totale:
-        raise OSError(f"scaricati {scaricato} byte invece di {totale}, download incompleto")
-    return scaricato
+	__slots__ = ("arrivati", "dati", "dichiarati", "errore", "motivo")
+
+	def __init__(self, dati, arrivati, dichiarati, motivo=None, errore=None):
+		self.dati = dati
+		self.arrivati = arrivati
+		self.dichiarati = dichiarati
+		self.motivo = motivo
+		self.errore = errore
+
+	@property
+	def riuscito(self):
+		return self.motivo is None
+
+	def __bool__(self):
+		return self.motivo is None
+
+	def __repr__(self):
+		return (f"EsitoScaricamento(arrivati={self.arrivati}, dichiarati={self.dichiarati}, "
+			f"motivo={self.motivo!r}, errore={type(self.errore).__name__ if self.errore else None})")
+
+def _lunghezza_dichiarata(risposta):
+	"""Il Content-Length della risposta come numero, o None se manca, se non
+	e' un numero valido o se la risposta arriva a pezzi: con
+	Transfer-Encoding chunked anche http.client lo ignora e legge tutto."""
+	intestazioni = getattr(risposta, "headers", None)
+	try:
+		if intestazioni is not None and "chunked" in (intestazioni.get("Transfer-Encoding") or "").lower():
+			return None
+		valore = intestazioni.get("Content-Length") if intestazioni is not None else None
+		lunghezza = int(valore) if valore is not None else None
+	except (AttributeError, TypeError, ValueError):
+		return None
+	return lunghezza if lunghezza is not None and lunghezza >= 0 else None
+
+# Le intestazioni che portano un segreto: in un rinvio verso un altro
+# indirizzo non devono seguire la richiesta. I nomi sono scritti come li
+# tiene urllib.request.Request, con la sola iniziale maiuscola.
+_INTESTAZIONI_SEGRETE = ("Authorization", "Cookie", "Proxy-authorization")
+
+def _apri_per_scarica(richiesta, timeout):
+	"""Apre la richiesta con contesto_ssl e con i rinvii che non portano i
+	segreti fuori dall'origine: come urlopen, ma se un rinvio cambia
+	schema, host o porta, Authorization, Cookie e Proxy-Authorization
+	restano indietro. urllib li ricopierebbe verso qualunque host: e' la
+	fuga del token di Lichess che Orologic ha chiuso con R137."""
+	import urllib.parse
+	import urllib.request
+
+	class RinviiSenzaSegreti(urllib.request.HTTPRedirectHandler):
+		def redirect_request(self, req, fp, code, msg, headers, newurl):
+			nuova = super().redirect_request(req, fp, code, msg, headers, newurl)
+			if nuova is not None:
+				prima, dopo = urllib.parse.urlsplit(req.full_url), urllib.parse.urlsplit(nuova.full_url)
+				if (prima.scheme.lower(), prima.hostname, prima.port) != (dopo.scheme.lower(), dopo.hostname, dopo.port):
+					for nome in _INTESTAZIONI_SEGRETE:
+						nuova.remove_header(nome)
+			return nuova
+
+	opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=contesto_ssl()), RinviiSenzaSegreti())
+	return opener.open(richiesta, timeout=timeout)
+
+def scarica(sorgente, destinazione=None, avanzamento=None, fermata=None, timeout=30, intestazioni=None,
+		intervallo=None, durata_massima=None, blocco=65536):
+	"""V1.0.0 di lunedì 30 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
+	Scarica a blocchi, su file o in memoria, e restituisce un
+	EsitoScaricamento, che dice quanto e' arrivato e, se non e' arrivato
+	tutto, perche'. Non stampa niente e non solleva per i guasti di rete o
+	del file: li riferisce nell'esito. Solleva solo per gli argomenti
+	sbagliati, TypeError o ValueError, e lascia passare le eccezioni di
+	avanzamento e di fermata, che sono del chiamante.
+	Nata con la issue 68, dalle quattro copie dello stesso ciclo in Orologic;
+	la usa anche perform_update, attraverso _scarica.
+	sorgente: l'indirizzo, oppure una urllib.request.Request, che scarica
+	  apre con timeout e con contesto_ssl; oppure una risposta gia' aperta dal
+	  chiamante, qualunque oggetto con read, per chi apre la connessione a
+	  modo suo, per esempio con un opener che non porta il token nei rinvii.
+	  La risposta la chiude scarica, quando ha finito, in ogni caso.
+	destinazione: il percorso del file da scrivere; None tiene i byte in
+	  memoria, in esito.dati. Il file si apre solo dopo che la connessione si
+	  e' aperta: se non si apre, il file non nasce. Se lo scaricamento si
+	  ferma a meta', il file resta con quello che e' arrivato, e sta al
+	  chiamante tenerlo o cancellarlo.
+	avanzamento: chiamata con (arrivati, dichiarati), dichiarati None se il
+	  server non l'ha detto. Con intervallo None si chiama a ogni punto
+	  percentuale, e quindi solo se il server dichiara la lunghezza; con
+	  intervallo, in secondi, si chiama al piu' una volta ogni intervallo,
+	  anche senza lunghezza dichiarata.
+	fermata: una funzione che risponde vero, o un threading.Event: si guarda
+	  prima di ogni blocco, e ferma lo scaricamento tenendo quello che e'
+	  arrivato. Una lettura gia' chiesta al server si aspetta finche' arriva
+	  qualcosa, al piu' fino al timeout.
+	timeout: i secondi di attesa del server, per aprire e per ogni blocco;
+	  vale solo quando la connessione la apre scarica.
+	intestazioni: un dict di intestazioni da aggiungere alla richiesta, per
+	  esempio il nome del programma o un token; solo quando la connessione la
+	  apre scarica, altrimenti e' un ValueError. Una Request data viene
+	  modificata. In un rinvio verso un altro schema, host o porta,
+	  Authorization, Cookie e Proxy-Authorization non seguono la richiesta.
+	durata_massima: i secondi oltre cui lo scaricamento si ferma tenendo
+	  quello che e' arrivato, motivo "scaduto"; None, nessun limite. Si
+	  guarda prima di ogni lettura e conta da quando la connessione e'
+	  aperta: l'apertura, o una
+	  lettura gia' chiesta, possono sforarla fino a timeout, e se scadono
+	  il motivo e' "rete".
+	blocco: il massimo dei byte di una lettura. Se la risposta ha read1, come
+	  quelle di urllib, ogni lettura da' quello che e' gia' arrivato, senza
+	  aspettare il blocco intero.
+	Se fermata o durata_massima arrivano quando tutti i byte dichiarati ci
+	sono gia', lo scaricamento e' riuscito.
+	La verifica dei certificati resta sempre attiva. Quando il server dichiara
+	la lunghezza, uno scaricamento arrivato in fondo con un numero di byte
+	diverso non e' riuscito: motivo "lunghezza".
+	Uso:
+	  esito = scarica(indirizzo, percorso, avanzamento=mostra, fermata=evento)
+	  if not esito:
+	      ... esito.motivo, esito.errore, esito.arrivati ...
+	"""
+	import http.client
+	import time
+	import urllib.request
+
+	if fermata is None:
+		def fermato():
+			return False
+	elif hasattr(fermata, "is_set"):
+		fermato = fermata.is_set
+	elif callable(fermata):
+		fermato = fermata
+	else:
+		raise TypeError("scarica: fermata deve essere una funzione o un threading.Event")
+	if blocco <= 0:
+		raise ValueError("scarica: blocco deve essere positivo")
+	in_memoria = destinazione is None
+	vuoto = b"" if in_memoria else None
+	if hasattr(sorgente, "read"):
+		if intestazioni:
+			raise ValueError("scarica: le intestazioni valgono solo se la connessione la apre scarica")
+		risposta = sorgente
+	else:
+		try:
+			richiesta = sorgente if isinstance(sorgente, urllib.request.Request) else urllib.request.Request(sorgente)
+			for nome, valore in (intestazioni or {}).items():
+				richiesta.add_header(nome, valore)
+			risposta = _apri_per_scarica(richiesta, timeout)
+		# Anche un indirizzo che non si capisce, ValueError, e' un guasto da
+		# riferire e non da sollevare: l'indirizzo spesso lo scrive l'utente.
+		except (OSError, http.client.HTTPException, ValueError) as e:
+			# La HTTPError tiene aperta la connessione finche' vive: si
+			# chiude, e codice, motivo e intestazioni restano leggibili.
+			chiudi = getattr(e, "close", None)
+			if chiudi is not None:
+				try:
+					chiudi()
+				except (OSError, http.client.HTTPException):
+					pass
+			return EsitoScaricamento(vuoto, 0, None, "rete", e)
+	arrivati = 0
+	dichiarati = None
+	motivo = errore = None
+	pezzi = []
+	file = None
+	try:
+		dichiarati = _lunghezza_dichiarata(risposta)
+		if not in_memoria:
+			try:
+				# Si chiude nel finally, dove un guasto alla chiusura diventa
+				# il motivo "file".
+				file = open(destinazione, "wb")  # noqa: SIM115
+			except OSError as e:
+				return EsitoScaricamento(None, 0, dichiarati, "file", e)
+		# read1, quando c'e', da' quello che e' gia' arrivato, fino a blocco
+		# byte: read aspetterebbe il blocco intero, e da una connessione lenta
+		# fermata, durata massima e avanzamento risponderebbero solo a blocco
+		# pieno, anche dopo secondi.
+		leggi = getattr(risposta, "read1", None)
+		if not callable(leggi):
+			leggi = risposta.read
+		inizio = ultimo_avviso = time.monotonic()
+		ultima_percentuale = -1
+		while True:
+			if fermato():
+				motivo = "fermato"
+				break
+			if durata_massima is not None and time.monotonic() - inizio >= durata_massima:
+				motivo = "scaduto"
+				break
+			try:
+				pezzo = leggi(blocco)
+			except (OSError, http.client.HTTPException, ValueError) as e:
+				motivo, errore = "rete", e
+				break
+			if not pezzo:
+				break
+			if file is None:
+				pezzi.append(pezzo)
+			else:
+				try:
+					file.write(pezzo)
+				except OSError as e:
+					motivo, errore = "file", e
+					break
+			arrivati += len(pezzo)
+			if avanzamento is not None:
+				adesso = time.monotonic()
+				if intervallo is None:
+					# Al cambio di punto percentuale, non a ogni blocco: mille
+					# annunci al secondo non li ascolta nessuno, e con lo
+					# screen reader sarebbero un muro di parole.
+					percentuale = int(arrivati * 100 / dichiarati) if dichiarati else -1
+					if percentuale != ultima_percentuale:
+						ultima_percentuale = percentuale
+						avanzamento(arrivati, dichiarati)
+				elif adesso - ultimo_avviso >= intervallo:
+					ultimo_avviso = adesso
+					avanzamento(arrivati, dichiarati)
+	finally:
+		chiudi = getattr(risposta, "close", None)
+		if chiudi is not None:
+			try:
+				chiudi()
+			except (OSError, http.client.HTTPException):
+				pass
+		if file is not None:
+			try:
+				file.close()
+			except OSError as e:
+				# Il disco pieno puo' farsi sentire solo alla chiusura.
+				if motivo is None:
+					motivo, errore = "file", e
+	# Fermato o scaduto dopo l'ultimo byte dichiarato: e' arrivato tutto.
+	if motivo in ("fermato", "scaduto") and dichiarati is not None and arrivati == dichiarati:
+		motivo = None
+	if motivo is None and dichiarati is not None and arrivati != dichiarati:
+		motivo = "lunghezza"
+	return EsitoScaricamento(b"".join(pezzi) if in_memoria else None, arrivati, dichiarati, motivo, errore)
+
+def _scarica(url: str, destinazione: str, avanzamento=None, timeout: int = 30) -> int:
+	"""Lo scaricamento di perform_update: scarica un file e restituisce i
+	byte presi, avvisando man mano a ogni punto percentuale, quando il server
+	dichiara la dimensione. Dalla V318 e' scarica che fa il lavoro, e qui
+	resta il comportamento di prima: un guasto solleva la sua eccezione, e un
+	numero di byte diverso da quello dichiarato solleva OSError. Sta in una
+	funzione a se' perche' il banco la sostituisce, e cosi' si prova
+	perform_update senza scaricare davvero.
+	Legge a blocchi invece di usare urlretrieve, che non accetta un tempo
+	massimo: una connessione che si impianta senza chiudersi lasciava il
+	programma appeso per sempre. La verifica dei certificati resta attiva, e
+	passa da contesto_ssl: questo e' l'unico punto in cui il parco software
+	prende dalla rete codice che poi verra' eseguito."""
+	esito = scarica(url, destinazione, avanzamento, timeout=timeout)
+	if esito.errore is not None:
+		raise esito.errore
+	if esito.motivo == "lunghezza":
+		raise OSError(f"scaricati {esito.arrivati} byte invece di {esito.dichiarati}, download incompleto")
+	return esito.arrivati
 
 def _script_aggiornamento(app_name, exe_name, current_exe, current_dir, source_dir,
                           temp_dir, zip_path, log_path, pulisci_internal=False,
