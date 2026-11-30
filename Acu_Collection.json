@@ -27113,7 +27113,8 @@
     "meteora_dove_sono": {
         "descrizione": "MeTeOra, Dove sono: l'apostrofo, che dice il tempo, il brano e la lista di ciò che suona. Sinusoide, una scivolata che scende dal la 5 al mi 5, da sinistra, e una che risale fino al do diesis 6 andando verso il centro, come una voce che chiede dove sono; poi un'eco più piana del do diesis, a destra; 210 ms. Diverso da meteora_sottotitoli_accesi, due scivolate che salgono e basta, da meditimer_timer_impostato, una salita di quinta con la nota tenuta, e da meditimer_statistiche, due note ferme di onda triangolare. Va bene per ogni comando che dice a che punto si è.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "orologic"
         ],
         "score": [
             [
@@ -39232,6 +39233,213 @@
             10.0,
             80.0,
             40.0
+        ]
+    },
+    "orologic_patta_offerta": {
+        "descrizione": "Orologic, Orolichess: l'offerta di patta arrivata a Lichess, col comando draw. Onda triangolare, un sol 5 a sinistra e poi la stessa nota che scivola su di una quarta, fino al do 6, andando verso destra, come una mano che si porge all'avversario; infine un'eco più piana del do 6, tutta a destra; 250 ms. Diverso dal suono dell'offerta che arriva dall'avversario, tre note do, sol, do scritte nel codice, da orologic_prompt_salvato, una scivolata sola di sinusoide, e da filtro_eta_minima, una scivolata brevissima senza note attorno. Va bene per ogni proposta fatta a qualcuno, che aspetta la sua risposta.",
+        "usato_da": [
+            "orologic"
+        ],
+        "score": [
+            [
+                "g5",
+                0.06,
+                -0.3,
+                -0.1
+            ],
+            [
+                "p",
+                0.02,
+                0,
+                0.0
+            ],
+            [
+                "g5.c6",
+                0.1,
+                "-0.3.0.5",
+                -0.05
+            ],
+            [
+                "p",
+                0.03,
+                0,
+                0.0
+            ],
+            [
+                "c6",
+                0.04,
+                0.7,
+                -0.25
+            ]
+        ],
+        "kind": 3,
+        "adsr": [
+            5,
+            15,
+            70,
+            30
+        ]
+    },
+    "orologic_ritiro_chiesto": {
+        "descrizione": "Orologic, Orolichess: la richiesta di ritirare l'ultima mossa arrivata a Lichess, col comando takeback. Sinusoide, tre scivolate uguali che scendono di una quarta, dal do 6 al sol 5, da destra verso sinistra e sempre più piane, come chi torna sui propri passi; 270 ms. Diverso da orologic_prompt_predefinito, una scivolata sola dal sol 5 al do 5, da due_cadute_di_quinta, due scivolate diverse che scendono di quinta, e da orologic_allarme_5, due scivolate che salgono e durano molto di più. Va bene per ogni richiesta di tornare indietro.",
+        "usato_da": [
+            "orologic"
+        ],
+        "score": [
+            [
+                "c6.g5",
+                0.07,
+                0.6,
+                -0.05
+            ],
+            [
+                "p",
+                0.03,
+                0,
+                0.0
+            ],
+            [
+                "c6.g5",
+                0.07,
+                0,
+                -0.12
+            ],
+            [
+                "p",
+                0.03,
+                0,
+                0.0
+            ],
+            [
+                "c6.g5",
+                0.07,
+                -0.6,
+                -0.2
+            ]
+        ],
+        "kind": 1,
+        "adsr": [
+            5,
+            15,
+            70,
+            30
+        ]
+    },
+    "orologic_annullamento_chiesto": {
+        "descrizione": "Orologic, Orolichess: l'annullamento della partita arrivato a Lichess, col comando abort, che Lichess accetta solo nelle prime mosse. Rumore rosa, una banda che scende da 1500-5000 a 300-1500 Hz spazzando da destra a sinistra, come una gomma che cancella, e un colpetto più basso a sinistra; 200 ms. Diverso da banda_che_si_allarga, una banda ferma al centro che si apre verso l'alto, e da filtro_comune, due soffi acuti brevissimi. Va bene per ogni cosa annullata prima di cominciare.",
+        "usato_da": [
+            "orologic"
+        ],
+        "score": [
+            [
+                "1500-5000.300-1500",
+                0.14,
+                "0.5.-0.5",
+                0.5
+            ],
+            [
+                "p",
+                0.03,
+                0,
+                0.0
+            ],
+            [
+                "500-1500",
+                0.03,
+                -0.5,
+                0.2
+            ]
+        ],
+        "kind": 6,
+        "adsr": [
+            10,
+            0,
+            100,
+            40
+        ]
+    },
+    "orologic_patta_reclamata": {
+        "descrizione": "Orologic, Orolichess: la patta reclamata arrivata a Lichess, col comando claimdraw, per triplice ripetizione o per la regola delle 50 mosse. Sinusoide, quattro mi 5 brevi che oscillano fra sinistra e destra, sempre meno larghi e più piani, come i piatti di una bilancia che si fermano in pari, e un mi 5 più lungo al centro; 320 ms. Diverso da orologic_torneo_abbinamento, il la che salta d'ottava, e da filtro_visus, il si e il fa diesis che si alternano. Va bene per ogni pareggio ottenuto.",
+        "usato_da": [
+            "orologic"
+        ],
+        "score": [
+            [
+                "e5",
+                0.05,
+                -0.6,
+                -0.08
+            ],
+            [
+                "e5",
+                0.05,
+                0.6,
+                -0.08
+            ],
+            [
+                "e5",
+                0.05,
+                -0.3,
+                -0.14
+            ],
+            [
+                "e5",
+                0.05,
+                0.3,
+                -0.14
+            ],
+            [
+                "e5",
+                0.12,
+                0,
+                -0.05
+            ]
+        ],
+        "kind": 1,
+        "adsr": [
+            5,
+            15,
+            70,
+            30
+        ]
+    },
+    "orologic_vittoria_reclamata": {
+        "descrizione": "Orologic, Orolichess: la vittoria reclamata arrivata a Lichess, col comando claim, quando l'avversario ha lasciato la partita. Onda triangolare, uno slancio di un'ottava dal do 5 al do 6, poi un mi 6 e un sol 6 brevi verso destra, come una mano che si alza per prendersi la vittoria; 240 ms. Diverso da casella_tuoi_spuntata e da orologic_torneo_iscrizione, arpeggi a note ferme senza scivolata, da orologic_carriera_azzerata, una scivolata di due ottave che ricade, e da orologic_torneo_finito, l'arpeggio lungo di sinusoide. Va bene per ogni vittoria presa per forfait.",
+        "usato_da": [
+            "orologic"
+        ],
+        "score": [
+            [
+                "c5.c6",
+                0.1,
+                -0.2,
+                -0.1
+            ],
+            [
+                "p",
+                0.02,
+                0,
+                0.0
+            ],
+            [
+                "e6",
+                0.04,
+                0.1,
+                -0.08
+            ],
+            [
+                "g6",
+                0.08,
+                0.2,
+                -0.05
+            ]
+        ],
+        "kind": 3,
+        "adsr": [
+            5,
+            15,
+            70,
+            30
         ]
     }
 }
