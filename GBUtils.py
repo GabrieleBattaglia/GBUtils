@@ -3,7 +3,7 @@
 	Data concepimento: lunedì 3 febbraio 2020.
 	Raccoglitore di utilità per i miei programmi.
 	Spostamento su github in data 27/6/2024. Da usare come submodule per gli altri progetti.
-	V319 di lunedì 30 novembre 2026
+	V320 di lunedì 30 novembre 2026
 Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa ognuna, e come si chiama, sta nella sua docstring.
 	accorcia V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
 	Acusticator V8.9.19 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
@@ -29,7 +29,7 @@ Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa o
 	manuale V2.1.0 di venerdì 11 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Fable 5.1, UltraCode)
 	Mazzo V6.1.0 di martedì 8 settembre 2026 - Gabriele Battaglia (IZ4APU), Gemini 2.5 & ClaudIA (Claude Fable 5.1, UltraCode)
 	menu V5.3.0 di sabato 21 novembre 2026 - Gabriele Battaglia (IZ4APU), Stella Gemini 3.5 Flash & ClaudIA (Claude Opus 5.5, modalità auto)
-	nel_cestino V1.0.0 di sabato 21 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
+	nel_cestino V1.1.0 di lunedì 30 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
 	percorso_risorsa V1.0.0 di sabato 12 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, UltraCode)
 	perform_update V1.7.1 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & Stella, poi ClaudIA (Claude Opus 5.5, UltraCode)
 	polipo V6.2.0 di giovedì 5 novembre 2026 - Gabriele Battaglia (IZ4APU) & Gemini, poi ClaudIA (Claude Opus 5.5, UltraCode)
@@ -47,7 +47,7 @@ Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa o
 	Tastiera V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
 	update_checker V1.7.1 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
 '''
-VERSION = "319"
+VERSION = "320"
 # Il contesto SSL condiviso da tutte le connessioni sicure: si costruisce alla
 # prima richiesta, perche' caricare gli archivi dei certificati costa.
 _CONTESTO_SSL = None
@@ -6965,8 +6965,76 @@ def cestino_disponibile(percorso):
 		return False
 	return esito == 0
 
+def _shell_nel_cestino(assoluti, finestra):
+	"""Una SHFileOperationW sola che manda nel cestino tutti i percorsi
+	assoluti dati: (esito, fAnyOperationsAborted), o None se la chiamata non
+	si puo' fare. I percorsi vanno alla Shell in un unico testo, separati dal
+	carattere nullo e chiusi da due: per questo si passano da un buffer, e
+	non come stringa, che ctypes potrebbe fermare al primo nullo."""
+	import ctypes
+	from ctypes import wintypes
+
+	class SHFILEOPSTRUCTW(ctypes.Structure):
+		_fields_ = [
+			("hwnd", wintypes.HWND),
+			("wFunc", wintypes.UINT),
+			("pFrom", ctypes.c_void_p),
+			("pTo", wintypes.LPCWSTR),
+			("fFlags", ctypes.c_ushort),
+			("fAnyOperationsAborted", wintypes.BOOL),
+			("hNameMappings", wintypes.LPVOID),
+			("lpszProgressTitle", wintypes.LPCWSTR),
+		]
+
+	FO_DELETE = 3
+	FOF_ALLOWUNDO = 0x0040
+	FOF_NOCONFIRMATION = 0x0010
+	FOF_NOERRORUI = 0x0400
+	FOF_SILENT = 0x0004
+	FOF_WANTNUKEWARNING = 0x4000
+	try:
+		elenco = ctypes.create_unicode_buffer("\0".join(assoluti) + "\0\0")
+		operazione = SHFILEOPSTRUCTW()
+		operazione.hwnd = finestra
+		operazione.wFunc = FO_DELETE
+		operazione.pFrom = ctypes.addressof(elenco)
+		operazione.pTo = None
+		operazione.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT | FOF_WANTNUKEWARNING
+		operazione.fAnyOperationsAborted = False
+		operazione.hNameMappings = None
+		operazione.lpszProgressTitle = None
+		esito = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(operazione))
+	except (OSError, AttributeError, ValueError, TypeError):
+		return None
+	return esito, bool(operazione.fAnyOperationsAborted)
+
+def _disco_di(assoluto):
+	"""Il disco di un percorso assoluto, per raggruppare i controlli del
+	cestino: la lettera, o \\\\server\\condivisa per un percorso di rete,
+	senza differenza fra maiuscole e minuscole."""
+	import os
+
+	return os.path.splitdrive(assoluto)[0].lower()
+
+def _assoluto_per_il_cestino(percorso):
+	"""Il percorso assoluto, sempre come testo, o None se il percorso e'
+	vuoto o non e' un percorso. Il testo vuoto non vale: abspath lo farebbe
+	diventare la cartella di lavoro, che finirebbe intera nel cestino, e
+	basta l'ultima riga vuota di un elenco diviso con split per passarlo
+	(issue 67, dalla revisione). I bytes diventano testo prima di tutto,
+	perche' cestino_disponibile e la Shell vogliono il testo."""
+	import os
+
+	try:
+		testo = os.fsdecode(percorso)
+	except (TypeError, ValueError):
+		return None
+	if not testo:
+		return None
+	return os.path.abspath(testo)
+
 def nel_cestino(percorso, finestra=None):
-	"""V1.0.0 di sabato 21 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
+	"""V1.1.0 di lunedì 30 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
 	Manda nel cestino di Windows un file o una cartella, e risponde vero solo
 	se dal suo posto e' sparito davvero. Non cancella mai per sempre in
 	silenzio: su un disco senza cestino, come una cartella di rete, il file
@@ -6976,66 +7044,85 @@ def nel_cestino(percorso, finestra=None):
 	chiede prima di cancellare per sempre (FOF_WANTNUKEWARNING). Le altre
 	domande e finestre della Shell non ci sono: la conferma la chiede il
 	programma, prima.
-	  percorso: il file o la cartella.
+	  percorso: il file o la cartella. Dalla 1.1.0, con la V320 e la issue
+	    67, anche un elenco di percorsi, una lista, una tupla o un altro
+	    iterabile che non sia un testo: vanno nel cestino con una sola
+	    operazione della Shell, e un solo controllo del cestino per ogni
+	    disco. La regola di sopra vale file per file: quelli di un disco
+	    senza cestino restano dove sono, gli altri ci vanno. Se la Shell deve
+	    chiedere per piu' file, la domanda puo' avere la casella per
+	    rispondere a tutti. Con un elenco la risposta e' la lista dei
+	    percorsi che non sono finiti nel cestino, come sono stati dati e
+	    nel loro ordine: quelli rimasti al loro posto e quelli che non
+	    c'erano. Lista vuota vuol dire tutti nel cestino. Un elenco vuoto non
+	    chiama la Shell.
+	    Un percorso vuoto non vale, ne' da solo ne' in un elenco: risponde
+	    falso, o resta fra quelli non finiti nel cestino. Fino alla 1.0.0
+	    diventava la cartella di lavoro, che finiva intera nel cestino. I
+	    percorsi in bytes valgono come quelli in testo.
 	  finestra: l'handle della finestra da cui parte la cancellazione: la
 	    domanda della Shell le appartiene, e prende il fuoco invece di restare
 	    nascosta dietro una finestra modale. None se non c'e'.
-	Fuori da Windows usa send2trash, se e' installato; senza, risponde falso.
+	Fuori da Windows usa send2trash, se e' installato, un percorso per volta;
+	senza, risponde falso, o con un elenco lo restituisce tutto.
 	Nata in Tornello (delete_file_to_trash, utils.py, 10.10.0) e in MeTeOra
 	(questo_pc.nel_cestino); dalla V306 sta qui, per Orologic e per tutti."""
 	import os
 	import sys
 
-	assoluto = os.path.abspath(percorso)
-	if not os.path.exists(assoluto):
-		return False
-	if sys.platform == "win32":
-		if not cestino_disponibile(assoluto):
+	if isinstance(percorso, (str, bytes, os.PathLike)):
+		assoluto = _assoluto_per_il_cestino(percorso)
+		if assoluto is None or not os.path.exists(assoluto):
 			return False
+		if sys.platform == "win32":
+			if not cestino_disponibile(assoluto):
+				return False
+			risposta = _shell_nel_cestino([os.fsdecode(assoluto)], finestra)
+			if risposta is None:
+				return False
+			esito, interrotta = risposta
+			return esito == 0 and not interrotta and not os.path.exists(assoluto)
 		try:
-			import ctypes
-			from ctypes import wintypes
-
-			class SHFILEOPSTRUCTW(ctypes.Structure):
-				_fields_ = [
-					("hwnd", wintypes.HWND),
-					("wFunc", wintypes.UINT),
-					("pFrom", wintypes.LPCWSTR),
-					("pTo", wintypes.LPCWSTR),
-					("fFlags", ctypes.c_ushort),
-					("fAnyOperationsAborted", wintypes.BOOL),
-					("hNameMappings", wintypes.LPVOID),
-					("lpszProgressTitle", wintypes.LPCWSTR),
-				]
-
-			FO_DELETE = 3
-			FOF_ALLOWUNDO = 0x0040
-			FOF_NOCONFIRMATION = 0x0010
-			FOF_NOERRORUI = 0x0400
-			FOF_SILENT = 0x0004
-			FOF_WANTNUKEWARNING = 0x4000
-			operazione = SHFILEOPSTRUCTW()
-			operazione.hwnd = finestra
-			operazione.wFunc = FO_DELETE
-			# La Shell vuole l'elenco dei percorsi chiuso da due caratteri nulli.
-			operazione.pFrom = assoluto + "\0\0"
-			operazione.pTo = None
-			operazione.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT | FOF_WANTNUKEWARNING
-			operazione.fAnyOperationsAborted = False
-			operazione.hNameMappings = None
-			operazione.lpszProgressTitle = None
-			esito = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(operazione))
-		except (OSError, AttributeError, ValueError, TypeError):
+			from send2trash import send2trash
+			send2trash(assoluto)
+		except (ImportError, OSError):
 			return False
-		return esito == 0 and not operazione.fAnyOperationsAborted and not os.path.exists(assoluto)
-	try:
-		from send2trash import send2trash
-
-		send2trash(assoluto)
-	except (ImportError, OSError):
-		return False
-	return not os.path.exists(assoluto)
-
+		return not os.path.exists(assoluto)
+	dati = list(percorso)
+	# Ogni percorso dato, col suo assoluto se c'era prima dell'operazione:
+	# conta come riuscito solo quello che c'era e dopo non c'e' piu'.
+	presenti = {}
+	for indice, uno in enumerate(dati):
+		assoluto = _assoluto_per_il_cestino(uno)
+		if assoluto is not None and os.path.exists(assoluto):
+			presenti[indice] = assoluto
+	if sys.platform == "win32":
+		dischi = {}
+		da_mandare = []
+		visti = set()
+		for assoluto in presenti.values():
+			disco = _disco_di(assoluto)
+			if disco not in dischi:
+				dischi[disco] = cestino_disponibile(assoluto)
+			testo = os.fsdecode(assoluto)
+			if dischi[disco] and testo.lower() not in visti:
+				visti.add(testo.lower())
+				da_mandare.append(testo)
+		if da_mandare:
+			_shell_nel_cestino(da_mandare, finestra)
+	else:
+		try:
+			from send2trash import send2trash
+		except ImportError:
+			send2trash = None
+		if send2trash is not None:
+			for assoluto in presenti.values():
+				try:
+					send2trash(assoluto)
+				except OSError:
+					pass
+	return [uno for indice, uno in enumerate(dati)
+		if indice not in presenti or os.path.exists(presenti[indice])]
 def formatta_dimensione(byte, decimali=2, separatore=".", unita=("B", "KB", "MB", "GB", "TB", "PB"), byte_interi=False):
 	"""V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
 	Una quantita' di byte con l'unita' adatta alla sua grandezza: 1.40 GB.
