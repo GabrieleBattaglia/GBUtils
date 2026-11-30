@@ -203,5 +203,80 @@ with tempfile.TemporaryDirectory() as cartella:
 		for nome in (LENTO2, PACCHETTO, f"{PACCHETTO}.figlio"):
 			sys.modules.pop(nome, None)
 
+# 6. Dalla 1.0.7, issue 65: la console e' muta soltanto per il filo che
+#    importa. Un altro filo, come quello che in Orologic scrive sullo
+#    schermo della finestra, continua a scrivere mentre l'import dura, e le
+#    sue righe arrivano; quelle del filo che importa no. Alla fine lo stdout
+#    torna quello di prima, e uno stdout che il programma mette nel
+#    frattempo resta il suo.
+LENTO3 = "modulo_lento_tre_del_banco_sintesi"
+with tempfile.TemporaryDirectory() as cartella:
+	with open(os.path.join(cartella, f"{LENTO3}.py"), "w", encoding="utf-8") as f:
+		f.write("import time\nprint('rumore del banco')\ntime.sleep(0.6)\nprint('altro rumore')\nPRONTO = True\n")
+	sys.path.insert(0, cartella)
+	try:
+		cattura, vero_stdout = io.StringIO(), sys.stdout
+		sys.stdout = cattura
+		try:
+			filo = threading.Thread(target=GBsintesi._importa_in_silenzio, args=(LENTO3,), daemon=True)
+			filo.start()
+			inizio = time.monotonic()
+			while LENTO3 not in sys.modules and time.monotonic() - inizio < 5:
+				time.sleep(0.01)
+			time.sleep(0.1)
+			filtrato = sys.stdout is not cattura
+			print("riga di un altro filo, durante l'import")
+			sys.stdout.writelines(["seconda riga\n"])
+			sys.stdout.flush()
+			filo.join(5)
+			rimesso = sys.stdout is cattura
+		finally:
+			sys.stdout = vero_stdout
+		visto = cattura.getvalue()
+		prova("durante l'import lo stdout e' il filtro", filtrato, visto)
+		prova("le righe di un altro filo arrivano durante l'import",
+			  "riga di un altro filo, durante l'import" in visto and "seconda riga" in visto, visto)
+		prova("quelle del filo che importa no, e alla fine lo stdout torna", "rumore" not in visto and rimesso, (visto, rimesso))
+	finally:
+		sys.path.remove(cartella)
+		sys.modules.pop(LENTO3, None)
+
+# Il programma che mette un suo stdout mentre la console e' muta: resta il suo.
+cattura, vero_stdout = io.StringIO(), sys.stdout
+sys.stdout = cattura
+try:
+	finestra = io.StringIO()
+	with GBsintesi._console_muta():
+		print("muto")
+		sys.stdout = finestra
+	rimasto = sys.stdout is finestra
+finally:
+	sys.stdout = vero_stdout
+prova("uno stdout messo dal programma durante il silenzio resta", rimasto and "muto" not in cattura.getvalue())
+# Lo stesso filo entra due volte: esce dalla seconda e resta muto.
+cattura = io.StringIO()
+sys.stdout = cattura
+try:
+	with GBsintesi._console_muta():
+		with GBsintesi._console_muta():
+			pass
+		print("ancora muto")
+	print("di nuovo in console")
+	rimesso = sys.stdout is cattura
+finally:
+	sys.stdout = vero_stdout
+prova("lo stesso filo dentro due volte: muto fino all'ultima uscita",
+	  rimesso and "ancora muto" not in cattura.getvalue() and "di nuovo in console" in cattura.getvalue(), cattura.getvalue())
+# Senza console, stdout None: il filtro scarta tutto e alla fine torna None.
+sys.stdout = None
+try:
+	with GBsintesi._console_muta():
+		print("nel vuoto")
+		resta_none = sys.stdout is None
+	rimesso = sys.stdout is None
+finally:
+	sys.stdout = vero_stdout
+prova("senza console, stdout None: niente filtro, e si torna a None", resta_none and rimesso)
+
 print(f"Prove {totale}, passate {passate}.")
 sys.exit(0 if passate == totale else 1)

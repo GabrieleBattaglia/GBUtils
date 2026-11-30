@@ -1,5 +1,5 @@
 """GBsintesi, la voce degli screen reader e il display braille, di Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode).
-V1.0.6 di venerdì 13 novembre 2026.
+V1.0.7 di lunedì 30 novembre 2026.
 Nato da sintesi.py e braille.py di MeTeOra 1.113.5, dove leggevano i
 sottotitoli, perche' anche MESS 1.79.0 vuole la cronaca della partita dal vivo
 letta in automatico: due programmi, quindi una famiglia di GBUtils, decisione
@@ -56,40 +56,85 @@ CON_IL_BRAILLE = frozenset({"nvda", "jaws"})
 # Il tempo di un testo, per dividerlo fra i blocchi del display, al piu' tanti
 # secondi: un testo che dura molto non deve fermare il display (MeTeOra 1.83.0).
 DURATA_MASSIMA = 15.0
-# La console muta e' una sola per tutto il processo: quanti fili la vogliono
-# adesso, e lo stdout da rimettere quando l'ultimo ha finito.
+# La console muta: i fili che la vogliono adesso, ognuno con quante volte
+# ci e' entrato, e il filtro messo al posto di sys.stdout finche' ce n'e'
+# almeno uno.
 _silenzio_lucchetto = threading.Lock()
-_silenzio_quanti = 0
-_silenzio_salvato = None
+_silenzio_fili = {}
+_silenzio_filtro = None
+
+
+class _StdoutFiltrato:
+    """Il sys.stdout della console muta: scarta cio' che scrivono i fili
+    zittiti e passa tutto il resto allo stdout vero. Gli altri attributi,
+    encoding, isatty, fileno e il resto, sono quelli dello stdout vero.
+    Quando lo stdout e' None, come in un programma senza console, il filtro
+    non si mette affatto: print scarta gia' da solo, e un filtro che vale
+    vero ma non ha attributi farebbe cadere i controlli come
+    "if sys.stdout and sys.stdout.isatty()"."""
+
+    def __init__(self, vero):
+        self._vero = vero
+
+    def _muto(self):
+        return self._vero is None or threading.get_ident() in _silenzio_fili
+
+    def write(self, testo):
+        if self._muto():
+            return len(testo)
+        return self._vero.write(testo)
+
+    def writelines(self, righe):
+        for riga in righe:
+            self.write(riga)
+
+    def flush(self):
+        if not self._muto():
+            self._vero.flush()
+
+    def __getattr__(self, nome):
+        return getattr(self._vero, nome)
 
 
 @contextlib.contextmanager
 def _console_muta():
-    """Zittisce sys.stdout finche' dura, anche con piu' fili insieme.
-    Il primo filo che entra salva lo stdout e mette al suo posto un testo che
-    nessuno legge, l'ultimo che esce lo rimette: l'ordine delle uscite non
-    conta. Con redirect_stdout ogni filo rimetteva cio' che aveva trovato, e
-    due fili che si sovrapponevano, il secondo uscito per ultimo, lasciavano
-    la console muta per tutta la sessione: nella 1.0.5 bastava che tutti e
-    due passassero da _importa_in_silenzio. Il lucchetto copre soltanto il
-    conto, mai l'import, quindi i fili non si aspettano qui. Dalla 1.0.6."""
-    global _silenzio_quanti, _silenzio_salvato
-    import io
+    """Zittisce sys.stdout finche' dura, ma soltanto per il filo che ci sta
+    dentro: al posto di sys.stdout va un _StdoutFiltrato, che scarta le
+    scritture dei fili zittiti e passa quelle degli altri allo stdout vero.
+    Fino alla 1.0.6 lo stdout diventava un testo che nessuno legge per
+    tutto il processo, e le righe che un altro filo scriveva in quel tempo
+    si perdevano: in un programma da console portato in una finestra, come
+    Orologic dalla 9, erano le righe del programma sullo schermo e sul
+    display braille, mentre il primo import della voce zittiva la cache
+    (issue 65 di GBUtils, rilievo R84 della revisione 2 di Orologic). Dalla
+    1.0.7.
+    Il primo filo che entra mette il filtro, l'ultimo che esce rimette lo
+    stdout vero, in qualunque ordine escano; lo stesso filo puo' entrare
+    piu' volte. Se nel frattempo il programma ha messo un suo sys.stdout, il
+    suo resta. Il lucchetto copre soltanto il conto, mai l'import, quindi i
+    fili non si aspettano qui. Dalla 1.0.6 il conto e' fra i fili: con
+    redirect_stdout ogni filo rimetteva cio' che aveva trovato, e due fili
+    sovrapposti lasciavano la console muta per tutta la sessione."""
+    global _silenzio_filtro
     import sys
 
+    filo = threading.get_ident()
     with _silenzio_lucchetto:
-        if _silenzio_quanti == 0:
-            _silenzio_salvato = sys.stdout
-            sys.stdout = io.StringIO()
-        _silenzio_quanti += 1
+        if not _silenzio_fili and sys.stdout is not None:
+            _silenzio_filtro = _StdoutFiltrato(sys.stdout)
+            sys.stdout = _silenzio_filtro
+        _silenzio_fili[filo] = _silenzio_fili.get(filo, 0) + 1
     try:
         yield
     finally:
         with _silenzio_lucchetto:
-            _silenzio_quanti -= 1
-            if _silenzio_quanti == 0:
-                sys.stdout = _silenzio_salvato
-                _silenzio_salvato = None
+            _silenzio_fili[filo] -= 1
+            if not _silenzio_fili[filo]:
+                del _silenzio_fili[filo]
+            if not _silenzio_fili:
+                if _silenzio_filtro is not None and sys.stdout is _silenzio_filtro:
+                    sys.stdout = _silenzio_filtro._vero
+                _silenzio_filtro = None
 
 
 def _importa_in_silenzio(nome):
@@ -99,7 +144,9 @@ def _importa_in_silenzio(nome):
     manca lo ricostruisce stampando in console che lo sta facendo: succede
     una volta, dopo una generazione rimasta a meta', per un programma chiuso
     mentre generava (issue 61 di GBUtils). Dalla 1.0.3 quelle righe non si
-    vedono. La console e' muta soltanto il tempo del primo import: un modulo
+    vedono. La console e' muta soltanto il tempo del primo import, e dalla
+    1.0.7 soltanto per il filo che importa: gli altri fili continuano a
+    scrivere, e le loro righe non si perdono. Un modulo
     gia' importato torna com'e', senza toccarla. Uno che un altro filo sta
     ancora importando, come fa StellaTerm per scaldare accessible_output2,
     passa invece da import_module, che aspetta la fine: fino alla 1.0.3
