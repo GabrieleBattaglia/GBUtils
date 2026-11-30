@@ -1,5 +1,5 @@
 """GBwx, le utilita' per le finestre wxPython, di Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode).
-V1.2.0 di martedì 3 novembre 2026.
+V1.3.0 di lunedì 30 novembre 2026.
 Nato con la issue 49 di Tornello: le finestre a misura fissa in pixel, con i
 caratteri di Windows al 150 per cento, lasciavano fuori dallo schermo campi e
 pulsanti, e lo stesso rimedio serviva a quattro applicazioni, Dadillo,
@@ -20,7 +20,10 @@ MESS, Invio sull'area di testo di finestra_mail preme il pulsante
 predefinito, una volta sola anche col tasto tenuto giu', Esc la chiude, e
 si apre massimizzata. La 1.2.0, con la V239 di GBUtils, porta la casella di
 finestra_mail, per una scelta che cambia la mail, come i registri degli
-errori allegati alla richiesta d'aiuto di MeTeOra 2.4.0.
+errori allegati alla richiesta d'aiuto di MeTeOra 2.4.0. La 1.3.0, con la
+V317 di GBUtils e la issue 66, rende pubblica la grazia dell'Invio,
+grazia_invio, e porta GuardiaInvio, la stessa difesa dall'Invio tenuto giu'
+per i dialoghi che gestiscono i tasti da se', come quelli di Orologic.
 Non fa parte di GBUtils.py perche' importa wx: PyInstaller lo porterebbe nei
 pacchetti di tutti i programmi da console che usano la libreria. Lo importano
 solo le applicazioni con le finestre.
@@ -35,6 +38,9 @@ Cosa c'e' dentro:
   area_utile           l'area utile dello schermo su cui sta una finestra.
   finestra_mail        prepara una mail col programma di posta, o passo per
                        passo negli appunti per una webmail.
+  grazia_invio         i secondi entro cui un Invio dopo l'altro e' un tasto
+                       tenuto giu', dalle impostazioni di Windows.
+  GuardiaInvio         dice se un Invio vale o e' il tasto tenuto giu'.
 Lo schema di un dialogo:
   super().__init__(genitore, title=titolo, style=STILE_ADATTABILE)
   pannello = pannello_scorrevole(self)
@@ -376,13 +382,25 @@ def _negli_appunti(testo):
 	return riuscita
 
 
-def _grazia_invio():
-	"""Il tempo, in secondi, entro cui un Invio dopo l'altro vale come tasto
+def grazia_invio():
+	"""V1.0.0 di lunedì 30 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
+	Il tempo, in secondi, entro cui un Invio dopo l'altro vale come tasto
 	tenuto giu': un po' piu' del piu' lungo fra l'attesa prima della
 	ripetizione e l'intervallo fra due ripetizioni, come li ha impostati
 	l'utente in Windows. Di serie sono mezzo secondo e un trentesimo, e la
-	grazia e' di 0,65 secondi. Sta in una funzione a se' perche' il banco
-	possa accorciarla."""
+	grazia e' di 0,65 secondi; chi in Windows allunga l'attesa ha una grazia
+	piu' lunga. Si rilegge da Windows a ogni chiamata. Fuori da Windows, o se
+	la lettura non riesce, vale come le impostazioni di serie.
+	Nata privata, per finestra_mail, e' pubblica dalla V317 e dalla issue
+	66, per i dialoghi che gestiscono i tasti da se': chi vuole anche il
+	conto del tempo dall'Invio precedente usi GuardiaInvio."""
+	return _grazia_invio()
+
+
+def _grazia_invio():
+	"""Il calcolo di grazia_invio. Resta col suo nome perche' i banchi lo
+	sostituiscono per accorciare la grazia: grazia_invio e GuardiaInvio lo
+	cercano a ogni chiamata, e la sostituzione vale anche per loro."""
 	import ctypes
 
 	attesa, velocita = ctypes.c_int(1), ctypes.c_uint(31)
@@ -398,12 +416,57 @@ def _grazia_invio():
 	return max(ritardo, intervallo) + 0.15
 
 
+class GuardiaInvio:
+	"""V1.0.0 di lunedì 30 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
+	Dice se un Invio vale o se e' il tasto tenuto giu', per i dialoghi che
+	gestiscono i tasti da se'. Un Invio non vale se Windows lo segna come
+	ripetizione, o se arriva entro la grazia dal precedente: NVDA, nei campi
+	di testo, rimanda il tasto tenuto giu' come pressioni nuove, e allora il
+	tempo e' l'unico segno. Ogni Invio sposta la grazia, anche quelli che
+	non valgono: finche' il tasto resta giu' non ne passa nessuno.
+	La grazia conta anche dalla nascita della guardia, cosi' l'Invio tenuto
+	giu' sulla voce di menu che apre il dialogo non preme niente nel dialogo.
+	Nata con la issue 66, dalle cinque copie delle stesse righe in Orologic.
+	grazia: i secondi; None li prende da grazia_invio, una volta, alla
+	nascita della guardia.
+	Uso, alla fine del costruttore del dialogo, dopo che i controlli ci sono:
+	  self.guardia = GuardiaInvio()
+	e nel gestore dei tasti, per ogni Invio, anche quelli che poi non fanno
+	niente, perche' anche quelli spostano la grazia:
+	  if not self.guardia.vale(evento):
+	      return
+	riparti() fa ricominciare la grazia da adesso, come se fosse arrivato un
+	Invio: per un dialogo che si riapre o resta nascosto fra un uso e
+	l'altro. Usa il tempo monotono, che non salta col cambio dell'ora."""
+
+	def __init__(self, grazia=None):
+		import time
+
+		self.grazia = grazia_invio() if grazia is None else grazia
+		self.ultimo = time.monotonic()
+
+	def riparti(self):
+		"""Fa ricominciare la grazia da adesso."""
+		import time
+
+		self.ultimo = time.monotonic()
+
+	def vale(self, evento=None):
+		"""Vero se questo Invio vale; si chiama una volta per ogni Invio.
+		evento e' il wx.KeyEvent, per la ripetizione segnata da Windows; senza,
+		conta solo il tempo."""
+		import time
+
+		adesso = time.monotonic()
+		precedente, self.ultimo = self.ultimo, adesso
+		ripetuto = evento is not None and evento.IsAutoRepeat()
+		return not ripetuto and adesso - precedente >= self.grazia
+
+
 class _FinestraMail(wx.Dialog):
 	"""Il dialogo di finestra_mail, che ne spiega il comportamento."""
 
 	def __init__(self, genitore, titolo, mail, spiegazione, passi, pulsanti, senza_posta, misura, massimizzata=True, casella=None):
-		import time
-
 		from GBUtils import programma_di_posta
 		if not passi:
 			raise ValueError("finestra_mail: serve almeno un passo")
@@ -421,8 +484,7 @@ class _FinestraMail(wx.Dialog):
 		self.annulla = pulsanti["annulla"]
 		# La grazia conta anche dall'apertura: un Invio tenuto giu' sulla voce
 		# di menu che apre la finestra non deve premere niente qui.
-		self.grazia = _grazia_invio()
-		self.ultimo_invio = time.monotonic()
+		self.guardia = GuardiaInvio()
 		self.pannello = pannello_scorrevole(self)
 		sizer = wx.BoxSizer(wx.VERTICAL)
 		self.testo = self._area("")
@@ -475,8 +537,6 @@ class _FinestraMail(wx.Dialog):
 		finestra. Esc qui arriva solo se wx non ha gia' chiuso la finestra da
 		se'. Ogni Invio, anche quelli ignorati, sposta la grazia: finche' il
 		tasto resta giu' non ne passa nessuno."""
-		import time
-
 		tasto = evento.GetKeyCode()
 		if evento.HasAnyModifiers() or tasto not in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER, wx.WXK_ESCAPE):
 			evento.Skip()
@@ -484,9 +544,7 @@ class _FinestraMail(wx.Dialog):
 		if tasto == wx.WXK_ESCAPE:
 			self._premi(self.chiudi)
 			return
-		adesso = time.monotonic()
-		precedente, self.ultimo_invio = self.ultimo_invio, adesso
-		if evento.IsAutoRepeat() or adesso - precedente < self.grazia:
+		if not self.guardia.vale(evento):
 			return
 		predefinito = self.GetDefaultItem()
 		if predefinito is not None:
