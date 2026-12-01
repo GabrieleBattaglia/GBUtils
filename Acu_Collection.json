@@ -39359,7 +39359,7 @@
         ]
     },
     "orologic_patta_reclamata": {
-        "descrizione": "Orologic, Orolichess: la patta reclamata arrivata a Lichess, col comando claimdraw, per triplice ripetizione o per la regola delle 50 mosse. Sinusoide, quattro mi 5 brevi che oscillano fra sinistra e destra, sempre meno larghi e più piani, come i piatti di una bilancia che si fermano in pari, e un mi 5 più lungo al centro; 320 ms. Diverso da orologic_torneo_abbinamento, il la che salta d'ottava, e da filtro_visus, il si e il fa diesis che si alternano. Va bene per ogni pareggio ottenuto.",
+        "descrizione": "Orologic, Orolichess: la patta reclamata arrivata a Lichess, col comando claimdraw, quando l'avversario ha lasciato la partita. Sinusoide, quattro mi 5 brevi che oscillano fra sinistra e destra, sempre meno larghi e più piani, come i piatti di una bilancia che si fermano in pari, e un mi 5 più lungo al centro; 320 ms. Diverso da orologic_torneo_abbinamento, il la che salta d'ottava, e da filtro_visus, il si e il fa diesis che si alternano. Va bene per ogni pareggio ottenuto.",
         "usato_da": [
             "orologic"
         ],
