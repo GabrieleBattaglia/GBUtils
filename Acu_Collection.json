@@ -5691,7 +5691,7 @@
         ]
     },
     "spostamento_f5": {
-        "descrizione": "Spostamento del fuoco, grave: due tocchi di seno brevissimi, sol 2 e mi 3, in 60 ms. È spostamento_f6 un'ottava sotto; insieme a f6 e f7 distingue tre aree in cui il fuoco può andare.",
+        "descrizione": "Spostamento del fuoco: due tocchi di seno brevissimi che salgono, do 5 e do 6, in 40 ms. Con spostamento_f6, che scende sulle stesse due note, e con f7 distingue tre aree in cui il fuoco può andare.",
         "usato_da": [
             "mess",
             "meteora",
@@ -5701,13 +5701,13 @@
         ],
         "score": [
             [
-                "g2",
-                0.04,
+                "c5",
+                0.02,
                 0.0,
                 0.0
             ],
             [
-                "e3",
+                "c6",
                 0.02,
                 0.0,
                 0.0
@@ -5722,7 +5722,7 @@
         ]
     },
     "spostamento_f6": {
-        "descrizione": "Spostamento del fuoco, all'altezza media: due tocchi di seno brevissimi, sol 3 e mi 4, in 60 ms. Il riferimento della famiglia: f5 è un'ottava sotto, f7 un'ottava sopra.",
+        "descrizione": "Spostamento del fuoco: due tocchi di seno brevissimi che scendono, do 6 e do 5, in 40 ms. È spostamento_f5 al contrario; con f5 e f7 distingue tre aree in cui il fuoco può andare.",
         "usato_da": [
             "meteora",
             "orologic",
@@ -5730,13 +5730,13 @@
         ],
         "score": [
             [
-                "g3",
-                0.04,
+                "c6",
+                0.02,
                 0.0,
                 0.0
             ],
             [
-                "e4",
+                "c5",
                 0.02,
                 0.0,
                 0.0
@@ -5751,7 +5751,7 @@
         ]
     },
     "spostamento_f7": {
-        "descrizione": "Spostamento del fuoco, acuto: due tocchi di seno brevissimi, sol 4 e mi 5, in 60 ms. È spostamento_f6 un'ottava sopra; insieme a f5 e f6 distingue tre aree in cui il fuoco può andare.",
+        "descrizione": "Spostamento del fuoco, acuto: due tocchi di seno brevissimi, sol 4 e mi 5, in 60 ms. Con f5 e f6, che suonano do 5 e do 6, distingue tre aree in cui il fuoco può andare.",
         "usato_da": [
             "mess",
             "meteora",
