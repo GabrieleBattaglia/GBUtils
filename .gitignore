@@ -3,3 +3,4 @@ __pycache__/
 auto_updater_error.log
 Acu_Collection.json.lock
 Acu_Collection.json.*.tmp
+p_versioni.json
