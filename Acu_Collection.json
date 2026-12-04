@@ -272,6 +272,7 @@
         "usato_da": [
             "mess",
             "meteora",
+            "soundclay",
             "tornello"
         ],
         "score": [
@@ -358,6 +359,7 @@
             "clz",
             "gabryscola",
             "meteora",
+            "soundclay",
             "stellaterm",
             "tornello"
         ],
@@ -429,6 +431,7 @@
             "clz",
             "gabryscola",
             "meteora",
+            "soundclay",
             "stellaterm",
             "tornello"
         ],
@@ -511,7 +514,8 @@
     "il_gioco_spunta_a_met": {
         "descrizione": "Tick medio di menu: un sol 5 di seno, secco, di 50 ms, per selezionare o spuntare una voce; il gemello più grave di il_gioco_alto.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -3481,7 +3485,8 @@
         "descrizione": "Colpo d'impatto più chiaro: dente di sega che cade di un'ottava, da do 4 a do 3, in 100 ms, con attacco istantaneo e decadimento fino al silenzio. Un urto di legno più che un tonfo.",
         "usato_da": [
             "mess",
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -3744,7 +3749,8 @@
         "descrizione": "Qualcosa viene rifiutato, dato fuori range, tipo non consentito, stringa troppo lunga o corta.",
         "usato_da": [
             "meteora",
-            "quinqu"
+            "quinqu",
+            "soundclay"
         ],
         "score": [
             [
@@ -3899,7 +3905,8 @@
         "usato_da": [
             "gabryscola",
             "meteora",
-            "quinqu"
+            "quinqu",
+            "soundclay"
         ],
         "score": [
             [
@@ -3920,7 +3927,8 @@
     "grosse_biglie": {
         "descrizione": "due grosse biglie oggetti di vetro urtano.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -4070,6 +4078,7 @@
             "batnav",
             "meteora",
             "quinqu",
+            "soundclay",
             "stellaterm",
             "tornello"
         ],
@@ -4100,7 +4109,8 @@
         "usato_da": [
             "mess",
             "meteora",
-            "quinqu"
+            "quinqu",
+            "soundclay"
         ],
         "score": [
             [
@@ -4407,7 +4417,8 @@
     "salita_ideale": {
         "descrizione": "Portamento ascendente - valore superiore all'ideale.",
         "usato_da": [
-            "quinqu"
+            "quinqu",
+            "soundclay"
         ],
         "score": [
             [
@@ -4428,7 +4439,8 @@
     "discesa_ideale": {
         "descrizione": "Portamento discendente - valore inferiore all'ideale.",
         "usato_da": [
-            "quinqu"
+            "quinqu",
+            "soundclay"
         ],
         "score": [
             [
@@ -5860,6 +5872,7 @@
         "descrizione": "Un tasto premuto e rilasciato: due note di seno secche, fa 3 e sol 4, in 140 ms. Va bene per la digitazione, per lettere premute su un controller o per un tasto che risponde.",
         "usato_da": [
             "meteora",
+            "soundclay",
             "stellaterm"
         ],
         "score": [
@@ -6682,7 +6695,8 @@
     "Coccodrillino": {
         "descrizione": "Un suono di conferma, anche breve impulso laser, limite raggiunto non valicabile, muro impossibile proseguire.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -6816,7 +6830,8 @@
         "usato_da": [
             "gabryscola",
             "mess",
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -6839,7 +6854,8 @@
         "usato_da": [
             "gabryscola",
             "mess",
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -13407,6 +13423,9 @@
     },
     "scendi": {
         "descrizione": "Lo specchio di menu_triplicato_su_4, la tripletta che sale: le stesse tre note di seno, mi 4, re 4 e do 4, che scendono e vanno da destra a sinistra. Va bene per ogni discesa dentro un elenco o un albero.",
+        "usato_da": [
+            "soundclay"
+        ],
         "score": [
             [
                 "e4",
@@ -16054,6 +16073,7 @@
         "descrizione": "MESS, un salvataggio non riesce, con Ctrl+S o dopo un'operazione: onda triangolare, tre tocchi che scendono per terze maggiori, sol 6, re diesis 6 e si 5, da destra a sinistra, e un tonfo che scivola dal mi 4 al la 3 al centro, in 450 ms. Lo specchio scuro di meditimer_banco_salvato. Va bene per una scrittura su disco fallita o un'operazione che non lascia traccia.",
         "usato_da": [
             "mess",
+            "soundclay",
             "stellaterm"
         ],
         "score": [
@@ -32603,6 +32623,9 @@
     },
     "filtri_azzerati": {
         "descrizione": "In una scheda di filtri, Azzera questi filtri li riporta tutti ai valori di serie: onda triangolare, la pulizia di mess_filtri_tutti_tolti in ottave, due scivolate da destra e da sinistra e l'ultima, più piena, che scende ancora: una scivolata dal mi 7 al mi 6 in 60 ms a destra, una pausa di 15 ms, una scivolata dal mi 7 al mi 6 in 60 ms a sinistra, una pausa di 15 ms e una scivolata dal mi 6 al mi 5 in 100 ms; 250 ms. Va bene per ogni azzeramento di un gruppo di impostazioni, un ritorno ai valori di serie.",
+        "usato_da": [
+            "soundclay"
+        ],
         "score": [
             [
                 "e7.e6",
@@ -36309,7 +36332,8 @@
     "spia_che_si_accende": {
         "descrizione": "Seno, una spia rossa che lampeggia due volte su si 5, un po' a sinistra e un po' a destra, poi fa diesis 6 tenuto al centro, una quinta sopra; 225 ms. Va bene per ogni cosa che si accende, o che comincia a registrare.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -36383,6 +36407,9 @@
     },
     "spia_che_si_affievolisce": {
         "descrizione": "Seno, una spia che lampeggia tre volte su mi 6 e si affievolisce; 210 ms. Lo specchio è meteora_registrazione_ripresa. Va bene per ogni pausa, o luce che si spegne piano.",
+        "usato_da": [
+            "soundclay"
+        ],
         "score": [
             [
                 "e6",
@@ -36425,6 +36452,9 @@
     },
     "soffio_che_rallenta": {
         "descrizione": "Rumore rosa, un soffio che scende da 1500-5000 a 400-1500 Hz, e un'eco piano in basso; 160 ms. Lo specchio è soffio_che_riparte. Va bene per ogni pausa o rallentamento.",
+        "usato_da": [
+            "soundclay"
+        ],
         "score": [
             [
                 "1500-5000.400-1500",
@@ -36455,6 +36485,9 @@
     },
     "nastro_che_riparte": {
         "descrizione": "Triangolo, mi 5 piano e poi una scivolata su di una quarta fino a la 5, un nastro che riparte; 160 ms. Lo specchio è meteora_registrazione_in_pausa. Va bene per ogni ripresa dopo una pausa.",
+        "usato_da": [
+            "soundclay"
+        ],
         "score": [
             [
                 "e5",
@@ -36516,7 +36549,8 @@
     "spia_che_si_spegne": {
         "descrizione": "Seno, una spia che lampeggia due volte su si 5, poi il suono scende da mi 5 a si 4, la spia che si spegne; 270 ms. Va bene per ogni cosa che si ferma, o file che si chiude.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -36561,7 +36595,8 @@
     "soffio_che_si_ferma": {
         "descrizione": "Rumore rosa, un soffio lungo che scende da 3000-8000 a 150-600 Hz, un nastro che si ferma; 240 ms. Va bene per ogni arresto o chiusura.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -36582,7 +36617,8 @@
     "sonar_con_due_echi": {
         "descrizione": "Seno, un segnale di sonar su la 5 con due echi, a destra e a sinistra, sempre più piano; 270 ms. Va bene per ogni ricerca o attesa in ascolto.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -36627,7 +36663,8 @@
     "orecchio_che_cerca": {
         "descrizione": "Rumore azzurro, tre fruscii brevi, a sinistra, a destra e al centro, come un orecchio che cerca; 270 ms. Va bene per ogni ascolto o ricerca.",
         "usato_da": [
-            "orologic"
+            "orologic",
+            "soundclay"
         ],
         "score": [
             [
@@ -36672,7 +36709,8 @@
     "due_cadute_di_quinta": {
         "descrizione": "Seno, due cadute di una quinta, da re 6 a sol 5 e da sol 5 a do 5; 200 ms. Va bene per ogni cosa che si cancella o si perde.",
         "usato_da": [
-            "orologic"
+            "orologic",
+            "soundclay"
         ],
         "score": [
             [
@@ -36759,7 +36797,8 @@
     "folata_verso_destra": {
         "descrizione": "Rumore rosa, una folata che sale da 500-2000 a 3000-9000 Hz passando da sinistra a destra; 90 ms. Va bene per ogni salto o passaggio veloce.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -36780,7 +36819,8 @@
     "due_ante_che_si_aprono": {
         "descrizione": "Seno, due scivolate da mi 5 a si 5, una a sinistra e una a destra, come due ante, poi mi 6 al centro; 220 ms. Va bene per ogni cartella o finestra che si apre.",
         "usato_da": [
-            "orologic"
+            "orologic",
+            "soundclay"
         ],
         "score": [
             [
@@ -36819,7 +36859,8 @@
     "banda_che_si_allarga": {
         "descrizione": "Rumore rosa, una banda che si allarga da 200-800 a 200-6000 Hz, qualcosa che si apre; 140 ms. Va bene per ogni apertura.",
         "usato_da": [
-            "orologic"
+            "orologic",
+            "soundclay"
         ],
         "score": [
             [
@@ -36839,6 +36880,9 @@
     },
     "cambio_direzione": {
         "descrizione": "Un cambio di direzione, un rimbalzo, una curva",
+        "usato_da": [
+            "soundclay"
+        ],
         "score": [
             [
                 "g#3",
