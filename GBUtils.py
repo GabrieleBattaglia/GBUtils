@@ -3,13 +3,14 @@
 	Data concepimento: lunedì 3 febbraio 2020.
 	Raccoglitore di utilità per i miei programmi.
 	Spostamento su github in data 27/6/2024. Da usare come submodule per gli altri progetti.
-	V324 di giovedì 3 dicembre 2026
+	V325 di venerdì 4 dicembre 2026
 Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa ognuna, e come si chiama, sta nella sua docstring.
 	accorcia V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
 	Acusticator V8.9.19 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
 	apri_mail V1.0.0 di venerdì 23 ottobre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
 	cestino_disponibile V1.0.0 di sabato 21 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
 	cartella_applicazione V1.0.0 di sabato 12 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, UltraCode)
+	ComponenteNVDA V1.0.0 di venerdì 4 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
 	contesto_ssl V1.0.0 di martedì 8 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Fable 5.1, modalità auto)
 	crea_archivio_release V1.1.1 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
 	CWzator V11.7.0 di giovedì 24 settembre 2026 - Gabriele Battaglia (IZ4APU), Stella/Gemini 3.5 Flash & ClaudIA (Claude Opus 5.5, modalità auto)
@@ -47,7 +48,7 @@ Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa o
 	Tastiera V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
 	update_checker V1.7.1 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
 '''
-VERSION = "324"
+VERSION = "325"
 # Il contesto SSL condiviso da tutte le connessioni sicure: si costruisce alla
 # prima richiesta, perche' caricare gli archivi dei certificati costa.
 _CONTESTO_SSL = None
@@ -8513,3 +8514,164 @@ def polipo(domain='messages', localedir='locales', source_language='en', config_
             print(f"Warning: the '{language_code}' catalogue could not be read: {e}")
             return esito(source_language)
         return esito(language_code, translation)
+
+
+# ComponenteNVDA: il dialogo fra un programma wx e il suo componente di NVDA.
+
+_FUNZIONI_COMPONENTE_NVDA = {}
+_EVENT_OBJECT_VALUECHANGE = 0x800E
+_OBJID_CLIENT = -4
+_SYNCHRONIZE = 0x00100000
+_PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+_WAIT_TIMEOUT = 0x102
+_ERROR_ACCESS_DENIED = 5
+
+
+def _funzioni_componente_nvda():
+    """Le funzioni di Windows per ComponenteNVDA, con una copia propria di
+    user32 e kernel32: i tipi degli argomenti cambiati su ctypes.windll
+    varrebbero per tutto il processo. None fuori da Windows."""
+    import sys
+    if sys.platform != "win32":
+        return None
+    if not _FUNZIONI_COMPONENTE_NVDA:
+        import ctypes
+        from ctypes import wintypes
+        user32 = ctypes.WinDLL("user32")
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        firme = (
+            (user32, "SetPropW", (wintypes.HWND, wintypes.LPCWSTR, wintypes.HANDLE), wintypes.BOOL),
+            (user32, "GetPropW", (wintypes.HWND, wintypes.LPCWSTR), wintypes.HANDLE),
+            (user32, "RemovePropW", (wintypes.HWND, wintypes.LPCWSTR), wintypes.HANDLE),
+            (user32, "NotifyWinEvent", (wintypes.DWORD, wintypes.HWND, wintypes.LONG, wintypes.LONG), None),
+            (kernel32, "OpenProcess", (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD), wintypes.HANDLE),
+            (kernel32, "WaitForSingleObject", (wintypes.HANDLE, wintypes.DWORD), wintypes.DWORD),
+            (kernel32, "CloseHandle", (wintypes.HANDLE,), wintypes.BOOL),
+        )
+        for libreria, nome, argomenti, risultato in firme:
+            funzione = getattr(libreria, nome)
+            funzione.argtypes = argomenti
+            funzione.restype = risultato
+            _FUNZIONI_COMPONENTE_NVDA[nome] = funzione
+        _FUNZIONI_COMPONENTE_NVDA["ultimo_errore"] = ctypes.get_last_error
+    return _FUNZIONI_COMPONENTE_NVDA
+
+
+class ComponenteNVDA:
+    """ComponenteNVDA V1.0.0 di venerdi' 4 dicembre 2026, di Gabriele
+    Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalita' auto).
+    Nato da componente_nvda.py di Orologic 9.10.4, quando anche SoundClay
+    0.17.0 ha voluto il suo componente di NVDA: decisione di Gabriele.
+    Il dialogo fra un programma wx e il suo componente di NVDA, cioe' il
+    pacchetto .nvda-addon che il programma porta nella cartella del
+    componente, col manifest.ini nella radice. Il componente guarda solo le
+    finestre che il programma segna con la proprieta' di finestra
+    <nome>.area, un numero che dice che area e'; quando le prende scrive su
+    di loro <nome>.nvda, il numero del processo di NVDA, e lo toglie quando
+    si spegne. Cosi' il programma sa se il componente c'e'.
+      ComponenteNVDA(nome, cartella)  nome, come "SoundClay", fa i nomi delle
+                         proprieta'; cartella e' quella del componente, che
+                         serve solo per versione, pacchetto e installazione.
+      segna(controllo, area)   mette <nome>.area sulla finestra del
+                         controllo wx; area e' un intero diverso da zero.
+      togli_il_segno(controllo)  prima che il controllo si chiuda: toglie il
+                         segno del programma e quello del componente.
+      avvisa(controllo)  il testo del controllo e' cambiato: l'evento di
+                         Windows valueChange. Senza componente NVDA lo
+                         riceve e non fa niente.
+      attivo(controllo)  vero se il componente ha segnato il controllo e quel
+                         NVDA e' ancora vivo: un segno rimasto da un NVDA
+                         caduto non conta.
+      versione()         la versione del componente, dal manifest.ini.
+      crea_il_pacchetto(destinazione)  il file .nvda-addon, uno zip della
+                         cartella col nome e la versione del manifesto;
+                         restituisce il percorso.
+      installa()         il pacchetto nella cartella temporanea, aperto col
+                         programma che Windows gli associa: NVDA chiede se
+                         installarlo. OSError se Windows non sa aprirlo.
+    Fuori da Windows segna, avvisa e togli_il_segno non fanno niente, e
+    attivo e' falso. Non dice niente all'utente: le parole le da' chi chiama.
+    Si usa cosi':
+      componente = ComponenteNVDA("SoundClay", cartella_del_componente)
+      componente.segna(area, 1)
+      componente.avvisa(area)
+      if not componente.attivo(area): ...il messaggio braille di prima...
+    """
+
+    def __init__(self, nome, cartella=None):
+        self.nome = nome
+        self.cartella = cartella
+        self.proprieta = f"{nome}.area"
+        self.presenza = f"{nome}.nvda"
+
+    @staticmethod
+    def _handle(controllo):
+        try:
+            return controllo.GetHandle() or None
+        # Un controllo gia' distrutto non ha piu' la sua finestra.
+        except RuntimeError:
+            return None
+
+    def segna(self, controllo, area):
+        funzioni, finestra = _funzioni_componente_nvda(), self._handle(controllo)
+        if funzioni and finestra:
+            funzioni["SetPropW"](finestra, self.proprieta, area)
+
+    def togli_il_segno(self, controllo):
+        funzioni, finestra = _funzioni_componente_nvda(), self._handle(controllo)
+        if funzioni and finestra:
+            funzioni["RemovePropW"](finestra, self.proprieta)
+            funzioni["RemovePropW"](finestra, self.presenza)
+
+    def avvisa(self, controllo):
+        funzioni, finestra = _funzioni_componente_nvda(), self._handle(controllo)
+        if funzioni and finestra:
+            funzioni["NotifyWinEvent"](_EVENT_OBJECT_VALUECHANGE, finestra, _OBJID_CLIENT, 0)
+
+    def attivo(self, controllo):
+        funzioni, finestra = _funzioni_componente_nvda(), self._handle(controllo)
+        if not funzioni or not finestra:
+            return False
+        processo = funzioni["GetPropW"](finestra, self.presenza)
+        if not processo:
+            return False
+        maniglia = funzioni["OpenProcess"](_SYNCHRONIZE | _PROCESS_QUERY_LIMITED_INFORMATION, False, processo)
+        if not maniglia:
+            # Un processo che non si lascia aprire c'e'.
+            return funzioni["ultimo_errore"]() == _ERROR_ACCESS_DENIED
+        try:
+            return funzioni["WaitForSingleObject"](maniglia, 0) == _WAIT_TIMEOUT
+        finally:
+            funzioni["CloseHandle"](maniglia)
+
+    def _manifesto(self, chiave, predefinito):
+        import os
+        import re
+        with open(os.path.join(self.cartella, "manifest.ini"), encoding="utf-8") as file:
+            trovata = re.search(rf"^{chiave}\s*=\s*(\S+)", file.read(), re.MULTILINE)
+        return trovata.group(1) if trovata else predefinito
+
+    def versione(self):
+        return self._manifesto("version", "0")
+
+    def crea_il_pacchetto(self, destinazione):
+        import os
+        import zipfile
+        os.makedirs(destinazione, exist_ok=True)
+        nome = self._manifesto("name", self.nome.lower())
+        pacchetto = os.path.join(destinazione, f"{nome}-{self.versione()}.nvda-addon")
+        with zipfile.ZipFile(pacchetto, "w", zipfile.ZIP_DEFLATED) as archivio:
+            for radice, sottocartelle, presenti in os.walk(self.cartella):
+                sottocartelle[:] = sorted(c for c in sottocartelle if c != "__pycache__")
+                for file in sorted(presenti):
+                    percorso = os.path.join(radice, file)
+                    archivio.write(percorso, os.path.relpath(percorso, self.cartella).replace(os.sep, "/"))
+        return pacchetto
+
+    def installa(self):
+        import os
+        import tempfile
+        pacchetto = self.crea_il_pacchetto(os.path.join(tempfile.gettempdir(), self.nome))
+        # Il pacchetto l'ha appena fatto il programma, dalla sua cartella.
+        os.startfile(pacchetto)
+        return pacchetto
