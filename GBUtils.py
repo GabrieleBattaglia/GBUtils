@@ -3,7 +3,7 @@
 	Data concepimento: lunedì 3 febbraio 2020.
 	Raccoglitore di utilità per i miei programmi.
 	Spostamento su github in data 27/6/2024. Da usare come submodule per gli altri progetti.
-	V326 di venerdì 4 dicembre 2026
+	V327 di sabato 5 dicembre 2026
 Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa ognuna, e come si chiama, sta nella sua docstring.
 	accorcia V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
 	Acusticator V8.9.19 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
@@ -25,6 +25,7 @@ Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa o
 	gestisci_aggiornamento V1.3.2 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
 	indirizzo_mailto V1.0.0 di venerdì 23 ottobre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
 	informazioni_di_sistema V1.0.0 di venerdì 23 ottobre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
+	IstanzaUnica V1.0.0 di sabato 5 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Fable 5.2)
 	key V8.1.0 di venerdì 20 novembre 2026 - Gabriele Battaglia (IZ4APU), Stella/Gemini 3.5 Flash & ClaudIA (Claude Opus 5.5, modalità auto)
 	lingua_di_sistema V1.0.0 di sabato 12 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, UltraCode)
 	manuale V2.1.0 di venerdì 11 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Fable 5.1, UltraCode)
@@ -48,7 +49,7 @@ Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa o
 	Tastiera V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
 	update_checker V1.7.1 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
 '''
-VERSION = "326"
+VERSION = "327"
 # Il contesto SSL condiviso da tutte le connessioni sicure: si costruisce alla
 # prima richiesta, perche' caricare gli archivi dei certificati costa.
 _CONTESTO_SSL = None
@@ -8675,3 +8676,260 @@ class ComponenteNVDA:
         # Il pacchetto l'ha appena fatto il programma, dalla sua cartella.
         os.startfile(pacchetto)
         return pacchetto
+# IstanzaUnica: una copia sola del programma aperta per volta.
+class IstanzaUnica:
+    """IstanzaUnica V1.0.0 di sabato 5 dicembre 2026, di Gabriele Battaglia
+    (IZ4APU) & ClaudIA (Claude Fable 5.2).
+    Nata da istanza.py di MeTeOra 1.91.0, poi copiato in MESS, in Ciechino e,
+    piu' semplice, in SoundClay: quattro copie, e Gabriele l'ha voluta qui.
+    Una copia sola del programma per volta. La prima copia tiene un mutex di
+    Windows col nome del programma, lo stesso che l'installatore di Inno
+    Setup cerca con AppMutex, e ascolta su una pipe con nome, per utente e
+    con una chiave: un altro programma non ci parla. La seconda copia le
+    manda un messaggio, le permette di venire in primo piano e si chiude.
+    Sulla pipe passano solo byte JSON, mai oggetti di Python.
+      IstanzaUnica(nome, variabile_di_prova=None)  nome, come "MeTeOra", fa
+                         i nomi del mutex, della pipe e della chiave.
+                         variabile_di_prova e' il nome di una variabile
+                         d'ambiente che, quando c'e', da' a pipe e mutex un
+                         nome tutto loro: cosi' prove e banchi non parlano
+                         col programma vero che magari e' aperto. Senza, e'
+                         il nome in maiuscolo piu' _ISTANZA.
+      manda(messaggio=None)  per la copia appena partita: se un'altra
+                         ascolta, le consegna il messaggio, un dizionario
+                         che diventa JSON, vuoto se non lo si da', e torna
+                         vero; falso se nessuno ascolta.
+      ascolta(ricevi)    per la prima copia: prende il mutex e apre la pipe.
+                         ricevi(messaggio) e' chiamata nel filo dell'ascolto
+                         per ogni copia che si presenta, e deve portare il
+                         lavoro nel filo della finestra. Vero se l'ascolto e'
+                         partito; falso se la pipe c'e' gia', perche' un'altra
+                         copia e' partita nello stesso istante.
+      attiva             vero finche' questa copia ascolta.
+      ferma()            all'uscita: l'ascolto finisce e il mutex si lascia.
+    Per il programma che deve riaprirsi da solo, come dopo un cambio di
+    lingua, quattro metodi che si chiamano sulla classe:
+      riapri(script=None)  lancia la copia che si aprira' quando questa sara'
+                         uscita, con --attendi e il numero di questo
+                         processo, e la restituisce; OSError se non parte.
+                         Dal programma compilato rilancia l'eseguibile; da
+                         sorgente l'interprete con lo script dato.
+      comando_di_riapertura(script=None, pid=None)  la riga di comando che
+                         riapri lancia.
+      da_attendere(argomenti)  il numero del processo dopo --attendi fra gli
+                         argomenti, o None.
+      aspetta_l_uscita(pid, secondi=60)  aspetta che quel processo sia
+                         uscito: vero se e' uscito, o non c'era gia' piu'.
+    Fuori da Windows manda e' falso e ascolta e' vero senza fare niente:
+    ogni copia e' la prima. Non dice niente all'utente.
+    Si usa cosi', nel programma principale:
+      unica = IstanzaUnica("MeTeOra")
+      attesa = IstanzaUnica.da_attendere(sys.argv)
+      if attesa is not None:
+          IstanzaUnica.aspetta_l_uscita(attesa)
+      if unica.manda({"apri": percorsi}) or not unica.ascolta(ricevi):
+          sys.exit(0)
+      ...il programma...
+      unica.ferma()
+    """
+    ATTENDI = "--attendi"
+    ATTESA_DELLA_RIAPERTURA = 60
+    # Quante volte ferma sblocca il filo dell'ascolto, e quanti secondi
+    # aspetta ogni volta che finisca: due secondi al piu'.
+    LIMITE_DEGLI_SBLOCCHI = 40
+    PAUSA_DELLO_SBLOCCO = 0.05
+    # Il messaggio piu' lungo che l'ascolto accetta, in byte.
+    MESSAGGIO_MASSIMO = 1 << 20
+    def __init__(self, nome, variabile_di_prova=None):
+        self.nome = nome
+        self.variabile_di_prova = variabile_di_prova or f"{nome.upper()}_ISTANZA"
+        self.attiva = False
+        self._ricevi = None
+        self._fermo = False
+        self._mutex = None
+        self._filo = None
+        self._ascoltatore = None
+        self._pipe = None
+    def nome_della_pipe(self):
+        """Il nome della pipe, per utente; con la variabile di prova, il suo."""
+        import os
+        proprio = os.environ.get(self.variabile_di_prova)
+        if proprio:
+            return rf"\\.\pipe\{proprio}"
+        return rf"\\.\pipe\{self.nome}-{os.environ.get('USERNAME', 'utente')}"
+    def nome_del_mutex(self):
+        """Il nome del mutex: quello di AppMutex nell'installatore; con la
+        variabile di prova, uno di prova."""
+        import os
+        proprio = os.environ.get(self.variabile_di_prova)
+        return f"{self.nome}-{proprio}" if proprio else self.nome
+    def _chiave(self, pipe):
+        import hashlib
+        return hashlib.sha256(f"{self.nome} {pipe}".encode()).digest()
+    def manda(self, messaggio=None):
+        import sys
+        if sys.platform != "win32":
+            return False
+        import contextlib
+        import ctypes
+        import json
+        from multiprocessing import AuthenticationError
+        from multiprocessing.connection import Client
+        pipe = self.nome_della_pipe()
+        try:
+            connessione = Client(pipe, family="AF_PIPE", authkey=self._chiave(pipe))
+        # Nessuno ascolta, o sulla pipe c'e' qualcuno che non ha la chiave.
+        except (OSError, EOFError, AuthenticationError):
+            return False
+        # AllowSetForegroundWindow con ASFW_ANY: la prima copia puo' venire
+        # in primo piano, e lo screen reader la legge.
+        with contextlib.suppress(Exception):
+            ctypes.WinDLL("user32").AllowSetForegroundWindow(-1)
+        try:
+            with connessione:
+                connessione.send_bytes(json.dumps(messaggio or {}).encode("utf-8"))
+        except (OSError, EOFError):
+            return False
+        return True
+    def ascolta(self, ricevi):
+        import sys
+        if self._ascoltatore is not None:
+            return True
+        if sys.platform != "win32":
+            self.attiva = True
+            return True
+        import ctypes
+        import threading
+        from ctypes import wintypes
+        from multiprocessing.connection import Listener
+        pipe = self.nome_della_pipe()
+        try:
+            ascoltatore = Listener(pipe, family="AF_PIPE", authkey=self._chiave(pipe))
+        except OSError:
+            return False
+        self._pipe, self._ascoltatore, self._ricevi, self._fermo = pipe, ascoltatore, ricevi, False
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.CreateMutexW.restype = wintypes.HANDLE
+        kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
+        self._mutex = kernel32.CreateMutexW(None, False, self.nome_del_mutex()) or None
+        self._filo = threading.Thread(target=self._ascolto, name=f"{self.nome}, istanza unica", daemon=True)
+        self._filo.start()
+        self.attiva = True
+        return True
+    def _ascolto(self):
+        import contextlib
+        import json
+        import time
+        while not self._fermo:
+            try:
+                connessione = self._ascoltatore.accept()
+            except Exception:  # noqa: BLE001 - una copia che si presenta male, o con la chiave sbagliata
+                if self._fermo:
+                    return
+                # Se la pipe si fosse guastata, il filo non gira a vuoto.
+                time.sleep(self.PAUSA_DELLO_SBLOCCO)
+                continue
+            with connessione, contextlib.suppress(Exception):
+                messaggio = json.loads(connessione.recv_bytes(self.MESSAGGIO_MASSIMO).decode("utf-8"))
+                if isinstance(messaggio, dict) and not self._fermo:
+                    self._ricevi(messaggio)
+    def ferma(self):
+        import contextlib
+        import threading
+        self._fermo = True
+        self.attiva = False
+        if self._mutex is not None:
+            import ctypes
+            from ctypes import wintypes
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle(self._mutex)
+            self._mutex = None
+        if self._ascoltatore is None:
+            return
+        # Prima il filo, poi il Listener. Il filo si sblocca aprendo e
+        # chiudendo la pipe senza la stretta di mano di Client, che
+        # aspetterebbe per sempre una sfida (MeTeOra 1.96.11), piu' volte,
+        # finche' non e' finito: se arriva in accept dopo un'apertura,
+        # aspetterebbe la seguente. Solo dopo si chiude il Listener: chiuso
+        # prima, i suoi handle restavano in coda chiusi mentre il filo li
+        # usava, Windows ne riusava i numeri, e un'istanza della pipe poteva
+        # restare aperta, cosi' che nessuno, nello stesso processo, poteva
+        # piu' ascoltare con quel nome (MeTeOra 2.0.3, MESS).
+        # Chiamata da ricevi, cioe' dal filo stesso, non lo aspetta: finito
+        # ricevi, il filo esce da solo.
+        if self._filo is not threading.current_thread():
+            for _volta in range(self.LIMITE_DEGLI_SBLOCCHI):
+                if self._filo is None or not self._filo.is_alive():
+                    break
+                with contextlib.suppress(OSError), open(self._pipe, "rb", buffering=0):
+                    pass
+                self._filo.join(self.PAUSA_DELLO_SBLOCCO)
+        with contextlib.suppress(Exception):
+            self._ascoltatore.close()
+        self._ascoltatore = None
+        self._filo = None
+    @classmethod
+    def da_attendere(cls, argomenti):
+        argomenti = list(argomenti)
+        if cls.ATTENDI not in argomenti:
+            return None
+        posto = argomenti.index(cls.ATTENDI) + 1
+        if posto >= len(argomenti) or not (argomenti[posto].isascii() and argomenti[posto].isdecimal()):
+            return None
+        return int(argomenti[posto])
+    @classmethod
+    def aspetta_l_uscita(cls, pid, secondi=None):
+        import sys
+        if sys.platform != "win32":
+            return True
+        import ctypes
+        from ctypes import wintypes
+        secondi = cls.ATTESA_DELLA_RIAPERTURA if secondi is None else secondi
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        kernel32.WaitForSingleObject.restype = wintypes.DWORD
+        kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        # OpenProcess col solo diritto di aspettare il processo, SYNCHRONIZE.
+        maniglia = kernel32.OpenProcess(0x00100000, False, pid)
+        if not maniglia:
+            return True
+        try:
+            # WAIT_OBJECT_0, cioe' zero: il processo e' finito.
+            return kernel32.WaitForSingleObject(maniglia, max(0, round(secondi * 1000))) == 0
+        finally:
+            kernel32.CloseHandle(maniglia)
+    @classmethod
+    def comando_di_riapertura(cls, script=None, pid=None):
+        import os
+        import sys
+        pid = os.getpid() if pid is None else pid
+        if getattr(sys, "frozen", False):
+            return [sys.executable, cls.ATTENDI, str(pid)]
+        if not script:
+            raise ValueError("IstanzaUnica: da sorgente serve lo script da rilanciare")
+        return [sys.executable, os.path.abspath(script), cls.ATTENDI, str(pid)]
+    @classmethod
+    def riapri(cls, script=None):
+        import contextlib
+        import ctypes
+        import os
+        import subprocess
+        import sys
+        comando = cls.comando_di_riapertura(script)
+        if getattr(sys, "frozen", False):
+            # La copia nuova riparte come un programma aperto da capo, non
+            # come un figlio di questo: PYINSTALLER_RESET_ENVIRONMENT le
+            # dice di non usare l'ambiente che PyInstaller ha preparato qui.
+            opzioni = {"cwd": os.path.dirname(sys.executable), "close_fds": True, "env": {**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"}}
+        else:
+            opzioni = {"cwd": os.path.dirname(comando[1]), "close_fds": True}
+        # Il comando e' il programma stesso.
+        processo = subprocess.Popen(comando, **opzioni)
+        # Questa copia ha il primo piano e lo lascia prendere alla nuova:
+        # senza, la finestra nuova potrebbe comparire dietro.
+        with contextlib.suppress(Exception):
+            ctypes.WinDLL("user32").AllowSetForegroundWindow(processo.pid)
+        return processo
