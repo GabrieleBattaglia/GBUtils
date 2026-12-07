@@ -39593,5 +39593,71 @@
             100.0,
             0.002
         ]
+    },
+    "soundclay_bordi_puliti": {
+        "descrizione": "Rumore bianco, due colpi di forbice, uno a sinistra e uno a destra: una banda alta che si stringe da 3000-9000 a 5000-7000 Hz, 50 ms per colpo con 30 ms di pausa. Per i bordi rifilati di una griglia.",
+        "usato_da": [
+            "soundclay"
+        ],
+        "score": [
+            [
+                "3000-9000.5000-7000",
+                0.05,
+                -0.6,
+                0.5
+            ],
+            [
+                "p",
+                0.03,
+                0.0,
+                0.0
+            ],
+            [
+                "3000-9000.5000-7000",
+                0.05,
+                0.6,
+                0.5
+            ]
+        ],
+        "kind": 5,
+        "adsr": [
+            5.0,
+            0.0,
+            100.0,
+            40.0
+        ]
+    },
+    "soundclay_oggetto_copiato": {
+        "descrizione": "Onda triangolare, due tocchi uguali di re 6, l'originale a sinistra e il gemello a destra, 45 ms l'uno con 40 ms di pausa. Per un oggetto copiato.",
+        "usato_da": [
+            "soundclay"
+        ],
+        "score": [
+            [
+                "d6",
+                0.045,
+                -0.4,
+                0.0
+            ],
+            [
+                "p",
+                0.04,
+                0.0,
+                0.0
+            ],
+            [
+                "d6",
+                0.045,
+                0.4,
+                0.0
+            ]
+        ],
+        "kind": 3,
+        "adsr": [
+            1.0,
+            60.0,
+            0.0,
+            30.0
+        ]
     }
 }
