@@ -3,7 +3,7 @@
 	Data concepimento: lunedì 3 febbraio 2020.
 	Raccoglitore di utilità per i miei programmi.
 	Spostamento su github in data 27/6/2024. Da usare come submodule per gli altri progetti.
-	V329 di lunedì 7 dicembre 2026
+	V330 di mercoledì 9 dicembre 2026
 Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa ognuna, e come si chiama, sta nella sua docstring.
 	accorcia V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
 	Acusticator V8.9.19 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
@@ -47,9 +47,9 @@ Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa o
 	sorgente_dei_tasti V1.0.0 di venerdì 20 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
 	sorgente_delle_scelte V1.0.0 di sabato 21 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
 	Tastiera V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
-	update_checker V1.7.1 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
+	update_checker V1.7.2 di mercoledì 9 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
 '''
-VERSION = "329"
+VERSION = "330"
 # Il contesto SSL condiviso da tutte le connessioni sicure: si costruisce alla
 # prima richiesta, perche' caricare gli archivi dei certificati costa.
 _CONTESTO_SSL = None
@@ -343,7 +343,7 @@ def pulisci_residui(cartella: str | None = None, app: str | None = None) -> int:
 
 def update_checker(current_version: str, api_url: str, timeout: int = 10, cartella_log: str | None = None) -> tuple[bool, str | None, str | None, str | None]:
     """
-    V1.7.1 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
+    V1.7.2 di mercoledì 9 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
     Controlla l'ultima release di un repository GitHub e la confronta con la versione corrente.
     Prima di ogni altra cosa chiama pulisci_residui, perche' un pacchetto
     svuotato dalla versione precedente farebbe fallire l'importazione di
@@ -365,6 +365,11 @@ def update_checker(current_version: str, api_url: str, timeout: int = 10, cartel
     E un guasto di pulisci_residui finisce nel log invece di fermare il
     programma che chiama: fino alla V1.7.0 la chiamata stava fuori da ogni
     try (issue 64).
+    L'indirizzo e' quello dell'allegato .zip della release; se la release
+    non ne ha, e' None anche quando l'aggiornamento c'e', come per un
+    pacchetto non ancora pronto. Fino alla V1.7.1 si prendeva il primo
+    allegato qualsiasi, per esempio un installatore caricato prima dello
+    zip (issue 70).
     """
     # Ricavati subito, perche' servono anche se l'import di requests fallisce.
     # cartella_log arriva da chi chiama quando la catena passa per un'altra
@@ -430,11 +435,15 @@ def update_checker(current_version: str, api_url: str, timeout: int = 10, cartel
         if latest_tuple > current_tuple:
             # L'allegato si sceglie per nome e non per posizione: se un giorno
             # una release avesse due file, prendere il primo caricato
-            # significherebbe scaricare a caso.
+            # significherebbe scaricare a caso. Senza uno zip non si prende
+            # nient'altro: perform_update sa estrarre solo lo zip, e una
+            # release che ha gia' l'installatore ma non ancora lo zip vale
+            # come un pacchetto non ancora pronto, indirizzo None. Fino alla
+            # V1.7.1 si ripiegava sul primo allegato, e chi avviava MeTeOra in
+            # quel momento scaricava 87 MB di installatore come se fosse lo
+            # zip (issue 70).
             assets = data.get("assets") or []
             scelto = next((a for a in assets if str(a.get("name", "")).lower().endswith(".zip")), None)
-            if scelto is None and assets:
-                scelto = assets[0]
             download_url = scelto.get("browser_download_url") if scelto else None
             return True, latest_version, download_url, changelog
         else:

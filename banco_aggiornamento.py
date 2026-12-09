@@ -350,29 +350,33 @@ def main():
 	return 0 if passate == totale else 1
 
 class _Risposta:
-	"""La risposta finta di GitHub, con il tag che serve alla prova."""
+	"""La risposta finta di GitHub, con il tag e gli allegati che servono alla prova."""
 
-	def __init__(self, tag):
+	def __init__(self, tag, allegati=()):
 		self.tag = tag
+		self.allegati = allegati
 
 	def raise_for_status(self):
 		return None
 
 	def json(self):
-		return {"tag_name": self.tag, "body": NOTE, "assets": []}
+		return {"tag_name": self.tag, "body": NOTE,
+				"assets": [{"name": nome, "browser_download_url": f"https://esempio/{nome}"} for nome in self.allegati]}
 
 
 def prove_del_controllo_vero():
-	"""Le prove 18 e 19 usano update_checker vera, con un requests finto in
+	"""Le prove dalla 18 alla 20 usano update_checker vera, con un requests finto in
 	sys.modules: non si tocca la rete, e il log finisce in una lista invece
-	che accanto al banco. Nate con la V284 e la issue 64."""
+	che accanto al banco. La 18 e la 19 sono nate con la V284 e la issue 64,
+	la 20 con la V330 e la issue 70."""
 	import types
 	guasti = types.SimpleNamespace(**{nome: type(nome, (Exception,), {})
 									   for nome in ("SSLError", "ConnectionError", "Timeout", "HTTPError")})
 	tag = ["v-illeggibile"]
+	allegati = [()]
 	finto = types.ModuleType("requests")
 	finto.exceptions = guasti
-	finto.get = lambda *_argomenti, **_chiavi: _Risposta(tag[0])
+	finto.get = lambda *_argomenti, **_chiavi: _Risposta(tag[0], allegati[0])
 	vero_requests = sys.modules.get("requests")
 	vero_log = GBUtils._write_update_log
 	vera_pulizia = GBUtils.pulisci_residui
@@ -401,6 +405,18 @@ def prove_del_controllo_vero():
 			con_la_pulizia_rotta = GBUtils.update_checker("1.0.0", API)
 		except Exception as errore:  # noqa: BLE001 - la prova vuole vedere qualunque guasto
 			con_la_pulizia_rotta = errore
+		GBUtils.pulisci_residui = vera_pulizia
+		# 20. Senza uno zip non si prende un altro allegato: fino alla V329
+		# update_checker ripiegava sul primo, e una release con
+		# l'installatore gia' caricato e lo zip non ancora proponeva di
+		# scaricare l'installatore come se fosse lo zip (issue 70).
+		allegati[0] = ("App-Setup.exe",)
+		solo_installatore = GBUtils.update_checker("1.0.0", API)
+		detti_senza_zip = []
+		esito_senza_zip = gestisci_aggiornamento("App", "1.0.0", API, avvisa=detti_senza_zip.append,
+											  chiedi=lambda _t: True, solo_se_compilato=False)
+		allegati[0] = ("App-Setup.exe", "manuale.txt", "App.ZIP")
+		con_lo_zip = GBUtils.update_checker("1.0.0", API)
 	finally:
 		GBUtils.pulisci_residui = vera_pulizia
 		GBUtils._write_update_log = vero_log
@@ -421,6 +437,12 @@ def prove_del_controllo_vero():
 			 con_la_pulizia_rotta == (True, "2.0.0", None, NOTE), con_la_pulizia_rotta)
 	verifica("pulizia rotta: lo scrive nel log",
 			 any("pulizia" in s.lower() for s in scritti[scritti_prima:]), scritti[scritti_prima:])
+	verifica("solo l'installatore: aggiornamento senza indirizzo",
+			 solo_installatore == (True, "2.0.0", None, NOTE), solo_installatore)
+	verifica("solo l'installatore: non si scarica niente",
+			 esito_senza_zip is False and not any("Scarico" in d for d in detti_senza_zip), (esito_senza_zip, detti_senza_zip))
+	verifica("lo zip si sceglie per nome, anche dopo altri allegati e in maiuscolo",
+			 con_lo_zip == (True, "2.0.0", "https://esempio/App.ZIP", NOTE), con_lo_zip)
 
 
 if __name__ == "__main__":
