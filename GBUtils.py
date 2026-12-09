@@ -3,10 +3,10 @@
 	Data concepimento: lunedì 3 febbraio 2020.
 	Raccoglitore di utilità per i miei programmi.
 	Spostamento su github in data 27/6/2024. Da usare come submodule per gli altri progetti.
-	V330 di mercoledì 9 dicembre 2026
+	V331 di mercoledì 9 dicembre 2026
 Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa ognuna, e come si chiama, sta nella sua docstring.
 	accorcia V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
-	Acusticator V8.9.19 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
+	Acusticator V8.10.0 di mercoledì 9 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
 	apri_mail V1.0.0 di venerdì 23 ottobre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
 	cestino_disponibile V1.0.0 di sabato 21 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
 	cartella_applicazione V1.0.0 di sabato 12 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, UltraCode)
@@ -49,7 +49,7 @@ Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa o
 	Tastiera V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
 	update_checker V1.7.2 di mercoledì 9 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
 '''
-VERSION = "330"
+VERSION = "331"
 # Il contesto SSL condiviso da tutte le connessioni sicure: si costruisce alla
 # prima richiesta, perche' caricare gli archivi dei certificati costa.
 _CONTESTO_SSL = None
@@ -5685,7 +5685,7 @@ def _volume_assoluto(scarto, base):
 	return max(0.0, min(1.0, base + float(scarto)))
 
 class _Acusticator:
-    """V8.9.19 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
+    """V8.10.0 di mercoledì 9 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
 
     Motore audio e libreria dei suoni del parco software.
 
@@ -5826,6 +5826,7 @@ class _Acusticator:
     e il guadagno del momento si legge in stato().
 
         Acusticator.setup(volume=0.6)   il volume generale, una volta sola
+        Acusticator.dimentica_uscita()  torna a nessuna scelta dell'uscita
         Acusticator.sintetizza(score)   il buffer, senza suonarlo
         Acusticator.ciclo(score)        un fondo continuo, con la sua maniglia
         Acusticator.ciclo_di(buffer)    lo stesso, da un buffer gia' pronto
@@ -5926,7 +5927,9 @@ class _Acusticator:
                   V8.5.2 restava quello di prima, e un dispositivo WASAPI
                   che Windows tiene a 48000 non si apriva a 44100, come nella
                   issue 38. Un'interfaccia sconosciuta solleva ValueError, e
-                  allora setup non cambia niente.
+                  allora setup non cambia niente. Per tornare a nessuna
+                  scelta, come all'avvio, c'e' dimentica_uscita(): None
+                  resta lasciare com'e', per i programmi che gia' lo usano.
         Cambiare fs o device chiude lo stream in corso, che si riaprira'
         con i valori nuovi. Restituisce le impostazioni in vigore, con il
         nome intero dell'interfaccia dell'uscita, per esempio "Windows
@@ -5960,6 +5963,37 @@ class _Acusticator:
         return {"volume": mixer._volume, "voci_max": mixer._voci_max,
                 "silenzio": mixer._silenzio, "fs": mixer._fs, "device": mixer._device,
                 "interfaccia": mixer._nome_api}
+
+    def dimentica_uscita(self):
+        """Riporta il mixer a nessuna scelta dell'uscita, come all'avvio.
+
+        Nata con la V8.10.0 e la issue 74. In setup device=None vuol dire
+        lascia l'uscita com'e', e da li' non si poteva tornare indietro: un
+        programma che offre l'uscita automatica, se l'automatica non trova
+        niente, per esempio con una scheda staccata, restava sull'uscita di
+        prima. Qui dispositivo e interfaccia tornano a None e lo stream in
+        corso si chiude, con i suoni che vi stavano suonando, anche quelli di
+        CWzator: alla prossima apertura il mixer sceglie da se', con la regola
+        della prima volta. Quella regola e' scegli_dispositivo_audio(), che la
+        sua scelta automatica la fa una volta e poi se la ricorda: per rifarla
+        da capo, per esempio dopo un cambio del predefinito di Windows, chi
+        chiama passa prima da scegli_dispositivo_audio(riprova=True). Se il
+        mixer non aveva una scelta non chiude niente.
+        Un CWzator con un suo device lo rimette alla sua chiamata seguente,
+        come gia' fa dopo un setup.
+        Restituisce le impostazioni in vigore, come setup, con device e
+        interfaccia a None finche' il mixer non ha scelto di nuovo.
+        """
+        mixer = _mixer_condiviso()
+        aveva_scelto = mixer._device is not None or mixer._nome_api is not None
+        if aveva_scelto:
+            # Sotto il lucchetto delle aperture, come in setup: un suono che
+            # riapre lo stream da un altro filo trova i due valori gia'
+            # azzerati, e mai l'uno senza l'altro.
+            with mixer._avvio:
+                mixer._device, mixer._nome_api = None, None
+            mixer.chiudi()
+        return self.setup()
 
     def riproduci(self, buffer, fs=None, sync=False):
         """Manda al mixer un buffer gia' pronto, stereo float32 fra -1 e 1.
