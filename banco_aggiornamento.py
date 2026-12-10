@@ -352,39 +352,127 @@ def main():
 			 len(scritto) == 1 and f'"PID eq {os.getpid()}" /FI "IMAGENAME eq App.exe"' in scritto[0], scritto)
 
 	prove_del_controllo_vero()
+	prove_dell_impronta()
 
 	print()
 	print(f"Prove {totale}, passate {passate}.")
 	return 0 if passate == totale else 1
 
+
+def prove_dell_impronta():
+	"""La prova 22, nata con la V334 e la issue 72: perform_update vera
+	controlla l'archivio con la sua impronta SHA-256 prima di estrarlo. Lo
+	scaricamento scrive un archivio finto dal contenuto noto, l'eseguibile e'
+	finto, lo script si annota soltanto e il log finisce in una lista."""
+	import hashlib
+	import io
+	import os
+	import shutil
+	import subprocess
+	import tempfile
+	import zipfile
+
+	memoria = io.BytesIO()
+	with zipfile.ZipFile(memoria, "w") as z:
+		z.writestr("App.exe", "finto")
+	contenuto = memoria.getvalue()
+	giusta = hashlib.sha256(contenuto).hexdigest()
+	sbagliata = "0" * 64
+	indirizzo = "https://esempio/BancoV334.zip"
+	cartella = tempfile.mkdtemp(prefix="banco_v334_")
+	temporanea = tempfile.gettempdir()
+	archivio = os.path.join(temporanea, "update_BancoV334.zip")
+	estratto = os.path.join(temporanea, "update_BancoV334_estratto")
+	veri = (GBUtils._scarica, subprocess.Popen, GBUtils._write_update_log, getattr(sys, "frozen", None), sys.executable)
+	eventi, scritti = [], []
+
+	def scarica_finto(_indirizzo, destinazione, *_argomenti, **_chiavi):
+		with open(destinazione, "wb") as f:
+			f.write(contenuto)
+		return len(contenuto)
+
+	def giro(ricordata=None, **chiavi):
+		"""Un aggiornamento finto: che cosa ha risposto perform_update, se lo
+		script e' partito, che cosa e' rimasto e che cosa dice il log."""
+		eventi.clear()
+		scritti.clear()
+		GBUtils._IMPRONTE_DEGLI_ALLEGATI.clear()
+		if ricordata is not None:
+			GBUtils._IMPRONTE_DEGLI_ALLEGATI[indirizzo] = ricordata
+		riuscito = GBUtils.perform_update(indirizzo, "BancoV334", cartella_log=cartella, **chiavi)
+		return riuscito, list(eventi), os.path.exists(archivio), os.path.isdir(estratto), " ".join(scritti)
+
+	GBUtils._scarica = scarica_finto
+	subprocess.Popen = lambda _comando, **_chiavi: eventi.append("script avviato")
+	GBUtils._write_update_log = lambda testo, *_argomenti, **_chiavi: scritti.append(testo)
+	sys.frozen = True
+	sys.executable = os.path.join(cartella, "App.exe")
+	try:
+		buona = giro(ricordata=giusta)
+		guasta = giro(ricordata=sbagliata)
+		senza = giro()
+		passata = giro(impronta="SHA256:" + giusta.upper())
+		passata_vince = giro(ricordata=giusta, impronta=sbagliata)
+		non_riconosciuta = giro(ricordata=sbagliata, impronta="sha512:" + "ab" * 64)
+	finally:
+		GBUtils._scarica, subprocess.Popen, GBUtils._write_update_log = veri[:3]
+		sys.executable = veri[4]
+		if veri[3] is None:
+			del sys.frozen
+		else:
+			sys.frozen = veri[3]
+		GBUtils._IMPRONTE_DEGLI_ALLEGATI.clear()
+		shutil.rmtree(cartella, ignore_errors=True)
+		shutil.rmtree(estratto, ignore_errors=True)
+		for nome in ("update_BancoV334.zip", "updater_BancoV334.bat"):
+			if os.path.exists(os.path.join(temporanea, nome)):
+				os.remove(os.path.join(temporanea, nome))
+	verifica("impronta giusta: l'aggiornamento parte", buona[:2] == (True, ["script avviato"]) and buona[4] == "", buona)
+	verifica("impronta sbagliata: perform_update risponde di no e lo script non parte", guasta[:2] == (False, []), guasta)
+	verifica("impronta sbagliata: archivio e cartella di estrazione tolti", guasta[2:4] == (False, False), guasta)
+	verifica("impronta sbagliata: il log dice le due impronte",
+			 "Archivio scartato" in guasta[4] and giusta in guasta[4] and sbagliata in guasta[4], guasta[4])
+	verifica("senza impronta: si procede come prima", senza[:2] == (True, ["script avviato"]) and senza[4] == "", senza)
+	verifica("impronta passata, nella forma di GitHub e in maiuscolo: vale", passata[:2] == (True, ["script avviato"]), passata)
+	verifica("impronta passata: vince su quella ricordata", passata_vince[:2] == (False, []), passata_vince)
+	verifica("impronta passata che non e' una SHA-256: lo dice il log e si procede",
+			 non_riconosciuta[:2] == (True, ["script avviato"]) and "non riconosciuta" in non_riconosciuta[4], non_riconosciuta)
+	verifica("le cifre di un'impronta: forma di GitHub, sole cifre, e None per il resto",
+			 GBUtils._impronta_sha256("sha256:" + "AB" * 32) == "ab" * 32 and GBUtils._impronta_sha256(" " + "ab" * 32 + "\n") == "ab" * 32
+			 and all(GBUtils._impronta_sha256(v) is None for v in (None, "", 7, "sha256:" + "ab" * 31, "sha512:" + "ab" * 32, "md5:abc")))
+
 class _Risposta:
 	"""La risposta finta di GitHub, con il tag e gli allegati che servono alla prova."""
 
-	def __init__(self, tag, allegati=()):
+	def __init__(self, tag, allegati=(), impronte=None):
 		self.tag = tag
 		self.allegati = allegati
+		self.impronte = impronte or {}
 
 	def raise_for_status(self):
 		return None
 
 	def json(self):
 		return {"tag_name": self.tag, "body": NOTE,
-				"assets": [{"name": nome, "browser_download_url": f"https://esempio/{nome}"} for nome in self.allegati]}
+				"assets": [{"name": nome, "browser_download_url": f"https://esempio/{nome}",
+							**({"digest": self.impronte[nome]} if nome in self.impronte else {})}
+						   for nome in self.allegati]}
 
 
 def prove_del_controllo_vero():
-	"""Le prove dalla 18 alla 20 usano update_checker vera, con un requests finto in
+	"""Le prove dalla 18 alla 21 usano update_checker vera, con un requests finto in
 	sys.modules: non si tocca la rete, e il log finisce in una lista invece
 	che accanto al banco. La 18 e la 19 sono nate con la V284 e la issue 64,
-	la 20 con la V330 e la issue 70."""
+	la 20 con la V330 e la issue 70, la 21 con la V334 e la issue 72."""
 	import types
 	guasti = types.SimpleNamespace(**{nome: type(nome, (Exception,), {})
 									   for nome in ("SSLError", "ConnectionError", "Timeout", "HTTPError")})
 	tag = ["v-illeggibile"]
 	allegati = [()]
+	impronte = [{}]
 	finto = types.ModuleType("requests")
 	finto.exceptions = guasti
-	finto.get = lambda *_argomenti, **_chiavi: _Risposta(tag[0], allegati[0])
+	finto.get = lambda *_argomenti, **_chiavi: _Risposta(tag[0], allegati[0], impronte[0])
 	vero_requests = sys.modules.get("requests")
 	vero_log = GBUtils._write_update_log
 	vera_pulizia = GBUtils.pulisci_residui
@@ -425,7 +513,24 @@ def prove_del_controllo_vero():
 											  chiedi=lambda _t: True, solo_se_compilato=False)
 		allegati[0] = ("App-Setup.exe", "manuale.txt", "App.ZIP")
 		con_lo_zip = GBUtils.update_checker("1.0.0", API)
+		# 21. L'impronta SHA-256 che GitHub dichiara per lo zip si ricorda
+		# per indirizzo, senza cambiare i quattro valori restituiti; se al
+		# controllo seguente manca, o non e' una SHA-256, si dimentica
+		# (V334, issue 72).
+		allegati[0] = ("App-Setup.exe", "App.zip")
+		impronte[0] = {"App-Setup.exe": "sha256:" + "cd" * 32, "App.zip": "sha256:" + "AB" * 32}
+		con_impronta = GBUtils.update_checker("1.0.0", API)
+		ricordata = GBUtils._IMPRONTE_DEGLI_ALLEGATI.get("https://esempio/App.zip")
+		impronte[0] = {"App.zip": "sha512:" + "ab" * 64}
+		GBUtils.update_checker("1.0.0", API)
+		con_un_altro_algoritmo = GBUtils._IMPRONTE_DEGLI_ALLEGATI.get("https://esempio/App.zip", "assente")
+		impronte[0] = {"App.zip": "sha256:" + "ab" * 32}
+		GBUtils.update_checker("1.0.0", API)
+		impronte[0] = {}
+		GBUtils.update_checker("1.0.0", API)
+		senza_il_campo = GBUtils._IMPRONTE_DEGLI_ALLEGATI.get("https://esempio/App.zip", "assente")
 	finally:
+		GBUtils._IMPRONTE_DEGLI_ALLEGATI.clear()
 		GBUtils.pulisci_residui = vera_pulizia
 		GBUtils._write_update_log = vero_log
 		if vero_requests is None:
@@ -451,6 +556,11 @@ def prove_del_controllo_vero():
 			 esito_senza_zip is False and not any("Scarico" in d for d in detti_senza_zip), (esito_senza_zip, detti_senza_zip))
 	verifica("lo zip si sceglie per nome, anche dopo altri allegati e in maiuscolo",
 			 con_lo_zip == (True, "2.0.0", "https://esempio/App.ZIP", NOTE), con_lo_zip)
+	verifica("impronta: i valori restituiti restano quattro",
+			 con_impronta == (True, "2.0.0", "https://esempio/App.zip", NOTE), con_impronta)
+	verifica("impronta: si ricorda quella dello zip, in minuscolo", ricordata == "ab" * 32, ricordata)
+	verifica("impronta: un altro algoritmo non si ricorda", con_un_altro_algoritmo == "assente", con_un_altro_algoritmo)
+	verifica("impronta: senza il campo si dimentica quella di prima", senza_il_campo == "assente", senza_il_campo)
 
 
 if __name__ == "__main__":

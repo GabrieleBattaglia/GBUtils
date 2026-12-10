@@ -3,7 +3,7 @@
 	Data concepimento: lunedì 3 febbraio 2020.
 	Raccoglitore di utilità per i miei programmi.
 	Spostamento su github in data 27/6/2024. Da usare come submodule per gli altri progetti.
-	V333 di giovedì 10 dicembre 2026
+	V334 di giovedì 10 dicembre 2026
 Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa ognuna, e come si chiama, sta nella sua docstring.
 	accorcia V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
 	Acusticator V8.10.0 di mercoledì 9 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
@@ -33,7 +33,7 @@ Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa o
 	menu V5.3.0 di sabato 21 novembre 2026 - Gabriele Battaglia (IZ4APU), Stella Gemini 3.5 Flash & ClaudIA (Claude Opus 5.5, modalità auto)
 	nel_cestino V1.1.0 di lunedì 30 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
 	percorso_risorsa V1.0.0 di sabato 12 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, UltraCode)
-	perform_update V1.7.2 di giovedì 10 dicembre 2026 - Gabriele Battaglia (IZ4APU) & Stella, poi ClaudIA (Claude Fable 5.2)
+	perform_update V1.8.0 di giovedì 10 dicembre 2026 - Gabriele Battaglia (IZ4APU) & Stella, poi ClaudIA (Claude Fable 5.2)
 	polipo V6.2.0 di giovedì 5 novembre 2026 - Gabriele Battaglia (IZ4APU) & Gemini, poi ClaudIA (Claude Opus 5.5, UltraCode)
 	programma_di_posta V1.0.0 di venerdì 23 ottobre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
 	PUB_GRUPPO e PUB_ISCRIZIONE, costanti di venerdì 23 ottobre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
@@ -47,7 +47,7 @@ Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa o
 	sorgente_dei_tasti V1.0.0 di venerdì 20 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
 	sorgente_delle_scelte V1.0.0 di sabato 21 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
 	Tastiera V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
-	update_checker V1.7.2 di mercoledì 9 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
+	update_checker V1.8.0 di giovedì 10 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Fable 5.2)
 '''
 # L'unico import in testa al modulo, e deve restare la prima istruzione: serve
 # alla riga qui sotto, che vale soltanto se arriva prima che numpy o scipy si
@@ -69,10 +69,26 @@ import os
 # GBUtils. La variabile passa anche ai processi figli.
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
-VERSION = "333"
+VERSION = "334"
 # Il contesto SSL condiviso da tutte le connessioni sicure: si costruisce alla
 # prima richiesta, perche' caricare gli archivi dei certificati costa.
 _CONTESTO_SSL = None
+# Le impronte SHA-256 degli allegati che update_checker ha proposto, per
+# indirizzo. perform_update le ritrova da qui: cosi' update_checker continua a
+# restituire i suoi quattro valori, e chi lo chiama direttamente e poi passa
+# l'indirizzo a perform_update ha il controllo senza cambiare una riga.
+_IMPRONTE_DEGLI_ALLEGATI = {}
+def _impronta_sha256(testo) -> str | None:
+    """Le 64 cifre esadecimali, minuscole, di un'impronta SHA-256, o None se
+    testo non ne contiene una. Accetta la forma che GitHub da' nel campo
+    digest degli allegati, sha256 e due punti davanti alle cifre, e le sole
+    cifre. Un altro algoritmo, o un testo qualsiasi, da' None."""
+    import re
+    if not isinstance(testo, str):
+        return None
+    trovata = re.fullmatch(r"(?:sha256:)?([0-9a-f]{64})", testo.strip().lower())
+    return trovata.group(1) if trovata else None
+
 def _parse_version(version_str: str) -> tuple | None:
     """Helper interno per il parsing semantico della versione.
     Restituisce None quando nella stringa non c'e' nessun numero. Prima in quel
@@ -363,7 +379,7 @@ def pulisci_residui(cartella: str | None = None, app: str | None = None) -> int:
 
 def update_checker(current_version: str, api_url: str, timeout: int = 10, cartella_log: str | None = None) -> tuple[bool, str | None, str | None, str | None]:
     """
-    V1.7.2 di mercoledì 9 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
+    V1.8.0 di giovedì 10 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Fable 5.2)
     Controlla l'ultima release di un repository GitHub e la confronta con la versione corrente.
     Prima di ogni altra cosa chiama pulisci_residui, perche' un pacchetto
     svuotato dalla versione precedente farebbe fallire l'importazione di
@@ -390,6 +406,10 @@ def update_checker(current_version: str, api_url: str, timeout: int = 10, cartel
     pacchetto non ancora pronto. Fino alla V1.7.1 si prendeva il primo
     allegato qualsiasi, per esempio un installatore caricato prima dello
     zip (issue 70).
+    Dalla V1.8.0 si ricorda anche l'impronta SHA-256 che GitHub dichiara per
+    quell'allegato, nel campo digest: non la restituisce, perche' i valori
+    restano quattro, ma perform_update la ritrova dall'indirizzo e controlla
+    l'archivio scaricato prima di estrarlo (issue 72).
     """
     # Ricavati subito, perche' servono anche se l'import di requests fallisce.
     # cartella_log arriva da chi chiama quando la catena passa per un'altra
@@ -465,6 +485,15 @@ def update_checker(current_version: str, api_url: str, timeout: int = 10, cartel
             assets = data.get("assets") or []
             scelto = next((a for a in assets if str(a.get("name", "")).lower().endswith(".zip")), None)
             download_url = scelto.get("browser_download_url") if scelto else None
+            if download_url:
+                # L'impronta dell'allegato, per perform_update. Se manca, come
+                # negli allegati caricati prima del giugno 2025, o non e' una
+                # SHA-256, si toglie anche quella di un controllo precedente.
+                impronta = _impronta_sha256(scelto.get("digest"))
+                if impronta:
+                    _IMPRONTE_DEGLI_ALLEGATI[download_url] = impronta
+                else:
+                    _IMPRONTE_DEGLI_ALLEGATI.pop(download_url, None)
             return True, latest_version, download_url, changelog
         else:
             return False, latest_version, None, None
@@ -946,11 +975,22 @@ start "" /D "{current_dir}" "{current_exe}"
 """
 
 def perform_update(download_url: str, app_name: str = "App", avanzamento=None, timeout: int = 30,
-                   cartella_log: str | None = None, prima_di_sostituire=None) -> bool:
+                   cartella_log: str | None = None, prima_di_sostituire=None,
+                   impronta: str | None = None) -> bool:
     """
-    V1.7.2 di giovedì 10 dicembre 2026 - Gabriele Battaglia (IZ4APU) & Stella, poi ClaudIA (Claude Fable 5.2)
+    V1.8.0 di giovedì 10 dicembre 2026 - Gabriele Battaglia (IZ4APU) & Stella, poi ClaudIA (Claude Fable 5.2)
     Scarica l'aggiornamento, lo estrae e avvia lo script che sostituisce
     l'installazione, poi restituisce True perche' il chiamante possa chiudersi.
+    Prima di estrarlo controlla l'archivio con la sua impronta SHA-256, quando
+    la conosce: quella che update_checker ha letto da GitHub per questo
+    indirizzo, oppure quella passata in impronta, nella forma di GitHub,
+    sha256 e due punti davanti alle cifre, o con le sole cifre. Se l'archivio
+    scaricato ne ha un'altra lo cancella, lo scrive nel log e restituisce
+    False, come per uno scaricamento non riuscito. Senza un'impronta, come per
+    gli allegati caricati prima del giugno 2025, procede come prima; e se
+    quella passata non e' una SHA-256 lo scrive nel log e procede lo stesso.
+    Fino alla V1.7.2 dell'integrita' rispondeva solo la connessione, e un
+    archivio guasto si scopriva perche' lo zip non si apriva (issue 72).
     Lo script aspetta la chiusura di questo processo, per numero e non per
     nome: un'altra copia del programma, o un suo processo rimasto appeso, non
     lo trattengono piu'. Se dopo 30 secondi il processo e' ancora aperto non
@@ -983,6 +1023,8 @@ def perform_update(download_url: str, app_name: str = "App", avanzamento=None, t
     l'attesa dell'utente viene prima dei 30 secondi e non li consuma. Dalla
     V1.7.0, per la issue 13 di Dadillo.
     """
+    import contextlib
+    import hashlib
     import os
     import shutil
     import subprocess
@@ -1025,7 +1067,28 @@ def perform_update(download_url: str, app_name: str = "App", avanzamento=None, t
         
         # 3. Download.
         _scarica(download_url, zip_path, avanzamento, timeout)
-        
+
+        # 3 bis. L'impronta, prima di aprire l'archivio. Quella passata da chi
+        # chiama vale piu' di quella ricordata da update_checker.
+        if impronta is not None:
+            attesa = _impronta_sha256(impronta)
+            if attesa is None:
+                _write_update_log(f"Impronta non riconosciuta, archivio non controllato: {impronta!r}.", cartella_log, app_name)
+        else:
+            attesa = _IMPRONTE_DEGLI_ALLEGATI.get(download_url)
+        if attesa:
+            with open(zip_path, "rb") as archivio:
+                trovata = hashlib.file_digest(archivio, "sha256").hexdigest()
+            if trovata != attesa:
+                with contextlib.suppress(OSError):
+                    os.remove(zip_path)
+                shutil.rmtree(temp_dir, ignore_errors=True)
+                _write_update_log(
+                    f"Archivio scartato: la sua impronta SHA-256 e' {trovata}, quella dichiarata e' {attesa}. "
+                    "Lo scaricamento non e' arrivato intero, o l'archivio non e' quello pubblicato.",
+                    cartella_log, app_name)
+                return False
+
         # 4. Estrazione
         with zipfile.ZipFile(zip_path, 'r') as zip_ref:
             zip_ref.extractall(temp_dir)
