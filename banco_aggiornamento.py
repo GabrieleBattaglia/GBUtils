@@ -353,10 +353,78 @@ def main():
 
 	prove_del_controllo_vero()
 	prove_dell_impronta()
+	prove_dell_archivio_lzma()
 
 	print()
 	print(f"Prove {totale}, passate {passate}.")
 	return 0 if passate == totale else 1
+
+
+def prove_dell_archivio_lzma():
+	"""La prova 23, nata con la V335 e la issue 73: perform_update vera
+	estrae un archivio compresso in LZMA quando il pacchetto ha il modulo
+	lzma. Quando non ce l'ha, e qui lo si finge togliendolo a zipfile, risponde
+	di no e lo scrive nel log, senza avviare lo script: e' quello che succede
+	a una versione installata senza _lzma davanti a una release in LZMA."""
+	import io
+	import os
+	import shutil
+	import subprocess
+	import tempfile
+	import zipfile
+
+	memoria = io.BytesIO()
+	with zipfile.ZipFile(memoria, "w", zipfile.ZIP_LZMA) as z:
+		z.writestr("App.exe", "finto")
+	contenuto = memoria.getvalue()
+	indirizzo = "https://esempio/BancoV335.zip"
+	cartella = tempfile.mkdtemp(prefix="banco_v335_")
+	temporanea = tempfile.gettempdir()
+	estratto = os.path.join(temporanea, "update_BancoV335_estratto")
+	veri = (GBUtils._scarica, subprocess.Popen, GBUtils._write_update_log, getattr(sys, "frozen", None), sys.executable,
+			zipfile.lzma)
+	eventi, scritti = [], []
+
+	def scarica_finto(_indirizzo, destinazione, *_argomenti, **_chiavi):
+		with open(destinazione, "wb") as f:
+			f.write(contenuto)
+		return len(contenuto)
+
+	def giro():
+		eventi.clear()
+		scritti.clear()
+		riuscito = GBUtils.perform_update(indirizzo, "BancoV335", cartella_log=cartella)
+		return riuscito, list(eventi), " ".join(scritti)
+
+	GBUtils._scarica = scarica_finto
+	subprocess.Popen = lambda _comando, **_chiavi: eventi.append("script avviato")
+	GBUtils._write_update_log = lambda testo, *_argomenti, **_chiavi: scritti.append(testo)
+	sys.frozen = True
+	sys.executable = os.path.join(cartella, "App.exe")
+	try:
+		con_il_modulo = giro()
+		estratta = os.path.isfile(os.path.join(estratto, "App.exe"))
+		zipfile.lzma = None
+		senza_il_modulo = giro()
+	finally:
+		zipfile.lzma = veri[5]
+		GBUtils._scarica, subprocess.Popen, GBUtils._write_update_log = veri[:3]
+		sys.executable = veri[4]
+		if veri[3] is None:
+			del sys.frozen
+		else:
+			sys.frozen = veri[3]
+		shutil.rmtree(cartella, ignore_errors=True)
+		shutil.rmtree(estratto, ignore_errors=True)
+		for nome in ("update_BancoV335.zip", "updater_BancoV335.bat"):
+			if os.path.exists(os.path.join(temporanea, nome)):
+				os.remove(os.path.join(temporanea, nome))
+	verifica("archivio LZMA, pacchetto con lzma: estratto e aggiornamento avviato",
+			 con_il_modulo == (True, ["script avviato"], "") and estratta, con_il_modulo)
+	verifica("archivio LZMA, pacchetto senza lzma: perform_update risponde di no e lo script non parte",
+			 senza_il_modulo[:2] == (False, []), senza_il_modulo)
+	verifica("archivio LZMA, pacchetto senza lzma: il log nomina il modulo che manca",
+			 "lzma" in senza_il_modulo[2], senza_il_modulo[2])
 
 
 def prove_dell_impronta():

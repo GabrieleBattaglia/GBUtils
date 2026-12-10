@@ -297,5 +297,43 @@ def prove(base):
 			 "a ogni controllo degli aggiornamenti" in commento, commento.splitlines()[:3])
 	verifica("manifesto: il commento non dice piu' al primo avvio", "primo avvio" not in commento)
 
+	# 15. La compressione dell'archivio (V335, issue 73): deflate di serie,
+	# lzma a richiesta, con gli stessi file dentro. Un valore non previsto si
+	# rifiuta prima di scrivere, senza toccare l'archivio che c'era.
+	def dentro(percorso):
+		with zipfile.ZipFile(percorso) as zip_in:
+			return {i.filename: (i.CRC, i.file_size) for i in zip_in.infolist()}, {i.compress_type for i in zip_in.infolist()}
+	voci_deflate, metodi_deflate = dentro(archivio)
+	verifica("compressione: di serie e' deflate", metodi_deflate == {zipfile.ZIP_DEFLATED}, metodi_deflate)
+	archivio_lzma = os.path.join(base, "App_lzma.zip")
+	quanti_lzma, _lasciati = crea_archivio_release("App", cartella_dist=dist, archivio=archivio_lzma,
+												   silenzioso=True, compressione=" LZMA ")
+	voci_lzma, metodi_lzma = dentro(archivio_lzma)
+	verifica("compressione: lzma a richiesta, maiuscole e spazi non contano",
+			 metodi_lzma == {zipfile.ZIP_LZMA}, metodi_lzma)
+	verifica("compressione: con lzma i file sono gli stessi, manifesto compreso",
+			 voci_lzma == voci_deflate and quanti_lzma == quanti and "_internal/manifesto.txt" in voci_lzma,
+			 sorted(set(voci_lzma) ^ set(voci_deflate)))
+	estratto_lzma = os.path.join(base, "estratto_lzma")
+	with zipfile.ZipFile(archivio_lzma) as zip_in:
+		zip_in.extractall(estratto_lzma)
+	verifica("compressione: l'archivio lzma si estrae e la pulizia non trova residui",
+			 all(f"_internal/{n}" in albero(estratto_lzma) for n in pacchetto_nuovo)
+			 and pulisci_residui(estratto_lzma) == 0)
+	with open(archivio_lzma, "rb") as f:
+		prima_del_rifiuto = f.read()
+	rifiuti = []
+	for sbagliata in ("bzip2", "", None, 14):
+		try:
+			crea_archivio_release("App", cartella_dist=dist, archivio=archivio_lzma, silenzioso=True,
+								  compressione=sbagliata)
+			rifiuti.append("accettata")
+		except ValueError as errore:
+			rifiuti.append("deflate e lzma" in str(errore))
+	with open(archivio_lzma, "rb") as f:
+		dopo_il_rifiuto = f.read()
+	verifica("compressione: un valore non previsto solleva ValueError", rifiuti == [True] * 4, rifiuti)
+	verifica("compressione: dopo il rifiuto l'archivio di prima e' intatto", dopo_il_rifiuto == prima_del_rifiuto)
+
 if __name__ == "__main__":
 	sys.exit(main())

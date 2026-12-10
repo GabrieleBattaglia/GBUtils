@@ -3,7 +3,7 @@
 	Data concepimento: lunedì 3 febbraio 2020.
 	Raccoglitore di utilità per i miei programmi.
 	Spostamento su github in data 27/6/2024. Da usare come submodule per gli altri progetti.
-	V334 di giovedì 10 dicembre 2026
+	V335 di giovedì 10 dicembre 2026
 Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa ognuna, e come si chiama, sta nella sua docstring.
 	accorcia V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
 	Acusticator V8.10.0 di mercoledì 9 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
@@ -12,7 +12,7 @@ Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa o
 	cartella_applicazione V1.0.0 di sabato 12 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, UltraCode)
 	ComponenteNVDA V1.0.0 di venerdì 4 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
 	contesto_ssl V1.0.0 di martedì 8 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Fable 5.1, modalità auto)
-	crea_archivio_release V1.1.1 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
+	crea_archivio_release V1.2.0 di giovedì 10 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Fable 5.2)
 	CWzator V11.7.0 di giovedì 24 settembre 2026 - Gabriele Battaglia (IZ4APU), Stella/Gemini 3.5 Flash & ClaudIA (Claude Opus 5.5, modalità auto)
 	dgt V3.0.2 di venerdì 13 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
 	Donazione V2.1.0 di venerdì 11 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Fable 5.1, UltraCode)
@@ -69,7 +69,7 @@ import os
 # GBUtils. La variabile passa anche ai processi figli.
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
-VERSION = "334"
+VERSION = "335"
 # Il contesto SSL condiviso da tutte le connessioni sicure: si costruisce alla
 # prima richiesta, perche' caricare gli archivi dei certificati costa.
 _CONTESTO_SSL = None
@@ -1332,8 +1332,8 @@ def gestisci_aggiornamento(app_name: str, current_version: str, api_url: str,
     return False
 
 def crea_archivio_release(nome_app, cartella_dist=None, archivio=None, escludi=None, silenzioso=False,
-                          manifesto=True):
-    """V1.1.1 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
+                          manifesto=True, compressione="deflate"):
+    """V1.2.0 di giovedì 10 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Fable 5.2)
     Comprime in un solo archivio la cartella prodotta da PyInstaller.
     I file finiscono alla radice dell'archivio, senza cartelle intermedie: e' il
     solo formato che perform_update sa gestire, e che gli strumenti di
@@ -1361,6 +1361,11 @@ def crea_archivio_release(nome_app, cartella_dist=None, archivio=None, escludi=N
             cartella dist, che resta come l'ha lasciata PyInstaller. Fino alla
             V1.1.0 qui e nel commento del manifesto si diceva al primo avvio
             dopo un aggiornamento (issue 64).
+        compressione: "deflate", di serie, oppure "lzma", che fa un archivio
+            piu' piccolo e costa piu' tempo, a comprimere e a estrarre: le
+            misure stanno piu' sotto. Maiuscole e minuscole non contano; un
+            altro valore solleva ValueError prima di scrivere qualunque cosa.
+            Dalla V1.2.0, per la issue 73.
     Le cartelle dei dati dell'utente, cioe' log, settings, pgn, txt e images, si
     saltano a qualunque profondita', perche' nascono provando l'eseguibile prima
     di comprimere e conterrebbero i dati di chi ha compilato.
@@ -1375,11 +1380,38 @@ def crea_archivio_release(nome_app, cartella_dist=None, archivio=None, escludi=N
     nell'archivio, manifesto compreso, e l'elenco ordinato di quelli lasciati
     fuori.
     Solleva FileNotFoundError se la cartella da comprimere non esiste.
+    Prima di passare a "lzma", due cose da sapere (issue 73).
+    La prima: a estrarre l'archivio e' la versione gia' installata, con
+    perform_update, e uno zip LZMA lo apre solo un pacchetto che contiene il
+    modulo _lzma. PyInstaller lo mette da se', a meno che lo spec non lo
+    escluda: nei pacchetti a cartella e' _internal/_lzma.pyd, in quelli in un
+    file solo sta dentro l'eseguibile. Se la versione installata non ce l'ha,
+    perform_update restituisce False, nel log finisce Compression requires
+    the (missing) lzma module, e l'aggiornamento non si installa piu' da
+    dentro il programma: resta solo la reinstallazione a mano. Va quindi
+    controllato sulle versioni gia' pubblicate, non su quella nuova.
+    La seconda: Esplora file di Windows, con le sue cartelle compresse, ed
+    Expand-Archive di PowerShell non aprono uno zip LZMA; tar di Windows e
+    7-Zip si'. Provato il 10 dicembre 2026 su Windows 11 26H2. Per un
+    programma il cui zip si scarica anche a mano, perche' non ha un
+    installatore, LZMA non va bene.
+    Le misure dello stesso giorno, deflate contro lzma, su tre pacchetti:
+    Dadillo, 63 MB di cartella: 27,1 e 21,6 MB; a comprimere 1 e 17 secondi,
+    a estrarre 0,2 e 1,2. Orologic, 230 MB: 102,6 e 78,7 MB; 5 e 62 secondi,
+    0,9 e 4,7. MeTeOra, 308 MB: 127,4 e 93,8 MB; 7 e 90 secondi, 1,3 e 5,3.
+    Un quarto di meno da scaricare, per pochi secondi in piu' a estrarre.
     """
     import fnmatch
     import os
     import sys
     import zipfile
+
+    # Prima di ogni altra cosa: un valore sbagliato non deve arrivare a
+    # cancellare l'archivio di prima.
+    metodi = {"deflate": zipfile.ZIP_DEFLATED, "lzma": zipfile.ZIP_LZMA}
+    metodo = metodi.get(str(compressione).strip().lower())
+    if metodo is None:
+        raise ValueError(f"Compressione non prevista: {compressione!r}. Valgono deflate e lzma.")
 
     cartelle_utente = {"log", "logs", "settings", "pgn", "txt", "images"}
     cartelle_di_lavoro = {"__pycache__", ".git", ".github", ".pytest_cache", ".ruff_cache"}
@@ -1413,6 +1445,10 @@ def crea_archivio_release(nome_app, cartella_dist=None, archivio=None, escludi=N
     if not silenzioso:
         print(f"Creo {os.path.basename(archivio)}")
         print(f"a partire da {cartella_dist}")
+        if metodo == zipfile.ZIP_LZMA:
+            # Un minuto e mezzo per MeTeOra, contro sette secondi: chi
+            # aspetta deve sapere che il silenzio e' lavoro.
+            print("Compressione LZMA, serve piu' tempo.")
     if not os.path.isdir(cartella_dist):
         raise FileNotFoundError(f"Cartella da comprimere assente: {cartella_dist}")
 
@@ -1421,7 +1457,7 @@ def crea_archivio_release(nome_app, cartella_dist=None, archivio=None, escludi=N
     nel_manifesto = []
     radice_assoluta = os.path.abspath(cartella_dist)
     try:
-        with zipfile.ZipFile(archivio, "w", zipfile.ZIP_DEFLATED) as zip_out:
+        with zipfile.ZipFile(archivio, "w", metodo) as zip_out:
             for radice, cartelle, file in os.walk(cartella_dist):
                 dentro = os.path.relpath(radice, cartella_dist)
                 pezzi = [] if dentro == "." else dentro.replace("\\", "/").split("/")

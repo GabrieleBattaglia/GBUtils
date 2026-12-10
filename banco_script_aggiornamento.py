@@ -22,9 +22,11 @@ Con
 si aggiunge il giro completo su due pacchetti veri, costruiti li' per li'
 con PyInstaller in una cartella temporanea, uno in un file solo e uno a
 cartella: il programma chiama perform_update su un archivio locale, si
-chiude, e lo script lo sostituisce e lo riavvia. Dura un paio di minuti in
-piu', e per ogni pacchetto si apre per qualche secondo la finestra dello
-script.
+chiude, e lo script lo sostituisce e lo riavvia. Ogni pacchetto fa il giro
+due volte, con l'archivio in deflate e con l'archivio in LZMA, scritti da
+crea_archivio_release: e' la prova che un programma compilato apre davvero
+uno zip LZMA (V335, issue 73). Dura un paio di minuti in piu', e a ogni
+giro si apre per qualche secondo la finestra dello script.
 """
 import os
 import shutil
@@ -32,6 +34,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zipfile
 
 import GBUtils
 
@@ -332,19 +335,40 @@ def costruisci(base, modo):
 
 
 def prova_con_il_pacchetto(base, modo, quanti_processi):
-	"""Il giro completo: il programma vero chiede l'aggiornamento e si chiude,
-	lo script vero lo sostituisce e lo riavvia."""
+	"""Il giro completo, due volte con lo stesso pacchetto: il programma vero
+	chiede l'aggiornamento e si chiude, lo script vero lo sostituisce e lo
+	riavvia. La prima volta l'archivio e' in deflate, la seconda in LZMA, che
+	il programma compilato apre solo se porta con se' il modulo _lzma (V335,
+	issue 73)."""
 	prodotto = costruisci(base, modo)
 	prova(f"pacchetto {modo}: costruito", prodotto is not None)
 	if prodotto is None:
 		return
-	installata = os.path.join(base, f"vera_{modo}", "BancoAgg")
-	nuova = os.path.join(base, f"vera_{modo}", "nuova", "BancoAgg")
+	if modo == "onedir":
+		prova("pacchetto onedir: PyInstaller ci ha messo _lzma.pyd",
+			  os.path.isfile(os.path.join(prodotto, "_internal", "_lzma.pyd")), os.listdir(os.path.join(prodotto, "_internal")))
+	for compressione in ("deflate", "lzma"):
+		giro_con_il_pacchetto(base, modo, quanti_processi, prodotto, compressione)
+
+
+def giro_con_il_pacchetto(base, modo, quanti_processi, prodotto, compressione):
+	"""Un giro di aggiornamento con il pacchetto gia' costruito e l'archivio
+	nella compressione indicata, scritto da crea_archivio_release."""
+	radice = os.path.join(base, f"vera_{modo}_{compressione}")
+	installata = os.path.join(radice, "BancoAgg")
+	nuova = os.path.join(radice, "nuova", "BancoAgg")
 	shutil.copytree(prodotto, installata)
 	shutil.copytree(prodotto, nuova)
 	scrivi(os.path.join(installata, "versione.txt"), "vecchia")
 	scrivi(os.path.join(nuova, "versione.txt"), "nuova")
-	archivio = shutil.make_archive(os.path.join(base, f"vera_{modo}", "BancoAgg"), "zip", os.path.dirname(nuova))
+	archivio = os.path.join(radice, "BancoAgg.zip")
+	GBUtils.crea_archivio_release("BancoAgg", cartella_dist=nuova, archivio=archivio, silenzioso=True,
+								  compressione=compressione)
+	with zipfile.ZipFile(archivio) as z:
+		metodi = {i.compress_type for i in z.infolist()}
+	modo = f"{modo}, archivio {compressione}"
+	prova(f"pacchetto {modo}: l'archivio e' tutto in quella compressione",
+		  metodi == {zipfile.ZIP_LZMA if compressione == "lzma" else zipfile.ZIP_DEFLATED}, metodi)
 	avviato = os.path.join(installata, "avviato.txt")
 	try:
 		subprocess.run([os.path.join(installata, "BancoAgg.exe"), "aggiorna", archivio], stdin=subprocess.DEVNULL,
