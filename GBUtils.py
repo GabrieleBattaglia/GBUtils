@@ -3,7 +3,7 @@
 	Data concepimento: lunedì 3 febbraio 2020.
 	Raccoglitore di utilità per i miei programmi.
 	Spostamento su github in data 27/6/2024. Da usare come submodule per gli altri progetti.
-	V335 di giovedì 10 dicembre 2026
+	V336 di giovedì 10 dicembre 2026
 Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa ognuna, e come si chiama, sta nella sua docstring.
 	accorcia V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
 	Acusticator V8.10.0 di mercoledì 9 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
@@ -25,7 +25,7 @@ Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa o
 	gestisci_aggiornamento V1.3.2 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
 	indirizzo_mailto V1.0.0 di venerdì 23 ottobre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
 	informazioni_di_sistema V1.0.0 di venerdì 23 ottobre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
-	IstanzaUnica V1.0.0 di sabato 5 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Fable 5.2)
+	IstanzaUnica V1.1.0 di giovedì 10 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Fable 5.2)
 	key V8.1.0 di venerdì 20 novembre 2026 - Gabriele Battaglia (IZ4APU), Stella/Gemini 3.5 Flash & ClaudIA (Claude Opus 5.5, modalità auto)
 	lingua_di_sistema V1.0.0 di sabato 12 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, UltraCode)
 	manuale V2.1.0 di venerdì 11 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Fable 5.1, UltraCode)
@@ -69,7 +69,7 @@ import os
 # GBUtils. La variabile passa anche ai processi figli.
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
-VERSION = "335"
+VERSION = "336"
 # Il contesto SSL condiviso da tutte le connessioni sicure: si costruisce alla
 # prima richiesta, perche' caricare gli archivi dei certificati costa.
 _CONTESTO_SSL = None
@@ -8922,7 +8922,7 @@ class ComponenteNVDA:
         return pacchetto
 # IstanzaUnica: una copia sola del programma aperta per volta.
 class IstanzaUnica:
-    """IstanzaUnica V1.0.0 di sabato 5 dicembre 2026, di Gabriele Battaglia
+    """IstanzaUnica V1.1.0 di giovedì 10 dicembre 2026, di Gabriele Battaglia
     (IZ4APU) & ClaudIA (Claude Fable 5.2).
     Nata da istanza.py di MeTeOra 1.91.0, poi copiato in MESS, in Ciechino e,
     piu' semplice, in SoundClay: quattro copie, e Gabriele l'ha voluta qui.
@@ -8939,16 +8939,40 @@ class IstanzaUnica:
                          nome tutto loro: cosi' prove e banchi non parlano
                          col programma vero che magari e' aperto. Senza, e'
                          il nome in maiuscolo piu' _ISTANZA.
-      manda(messaggio=None)  per la copia appena partita: se un'altra
-                         ascolta, le consegna il messaggio, un dizionario
-                         che diventa JSON, vuoto se non lo si da', e torna
-                         vero; falso se nessuno ascolta.
-      ascolta(ricevi)    per la prima copia: prende il mutex e apre la pipe.
-                         ricevi(messaggio) e' chiamata nel filo dell'ascolto
-                         per ogni copia che si presenta, e deve portare il
-                         lavoro nel filo della finestra. Vero se l'ascolto e'
-                         partito; falso se la pipe c'e' gia', perche' un'altra
-                         copia e' partita nello stesso istante.
+      avvia(messaggio=None, ricevi=None, attesa=None)  all'avvio, prima di
+                         tutto. Se un'altra copia ascolta, o ha preso la pipe
+                         nello stesso istante, le consegna il messaggio e
+                         torna falso: questa copia esce. Altrimenti torna
+                         vero, con l'ascolto gia' partito: questa e' la
+                         prima. Quando la pipe e' di un'altra copia riprova a
+                         consegnare per attesa secondi, 5 se non la si da';
+                         se per tutto quel tempo nessuno risponde torna vero
+                         con attiva falso, e il programma parte lo stesso,
+                         senza ascolto. Senza ricevi i messaggi che arrivano
+                         aspettano consegna_a. Dalla V1.1.0 (issue 69).
+      consegna_a(ricevi) quando la finestra e' pronta: da qui in poi ogni
+                         messaggio va a ricevi, nel filo dell'ascolto.
+                         Restituisce quelli arrivati prima, nell'ordine in
+                         cui sono arrivati, e li dimentica: darli a ricevi
+                         tocca a chi chiama. Dalla V1.1.0.
+      manda(messaggio=None, limite=None)  per la copia appena partita: se
+                         un'altra ascolta, le consegna il messaggio, un
+                         dizionario che diventa JSON, vuoto se non lo si da',
+                         e torna vero; falso se nessuno ascolta, o se chi
+                         tiene la pipe non risponde entro limite secondi, 3
+                         se non lo si da'. Fino alla V1.0.0 aspettava senza
+                         scadenza, e davanti a una prima copia bloccata la
+                         seconda restava appesa per sempre, invisibile.
+      ascolta(ricevi=None)  per la prima copia: prende il mutex e apre la
+                         pipe. ricevi(messaggio) e' chiamata nel filo
+                         dell'ascolto per ogni copia che si presenta, e deve
+                         portare il lavoro nel filo della finestra. Senza
+                         ricevi, dalla V1.1.0, i messaggi si tengono da
+                         parte finche' consegna_a non dice a chi darli. Vero
+                         se l'ascolto e' partito; falso se la pipe c'e' gia',
+                         perche' un'altra copia e' partita nello stesso
+                         istante. Se l'ascolto c'e' gia' torna vero e non
+                         cambia niente: chi riceve si cambia con consegna_a.
       attiva             vero finche' questa copia ascolta.
       ferma()            all'uscita: l'ascolto finisce e il mutex si lascia.
     Per il programma che deve riaprirsi da solo, come dopo un cambio di
@@ -8971,10 +8995,25 @@ class IstanzaUnica:
       attesa = IstanzaUnica.da_attendere(sys.argv)
       if attesa is not None:
           IstanzaUnica.aspetta_l_uscita(attesa)
-      if unica.manda({"apri": percorsi}) or not unica.ascolta(ricevi):
+      if not unica.avvia({"apri": percorsi}):
           sys.exit(0)
+      ...nasce la finestra...
+      for messaggio in unica.consegna_a(ricevi):
+          ricevi(messaggio)
       ...il programma...
       unica.ferma()
+    Chi ha ricevi pronta gia' all'avvio la passa ad avvia e non chiama
+    consegna_a. Fra i messaggi restituiti da consegna_a e quelli che ricevi
+    prende da quel momento l'ordine non e' garantito: i secondi arrivano da
+    un altro filo.
+    Fino alla V1.0.0 qui si raccomandava una riga sola, manda e poi ascolta.
+    Con piu' copie lanciate insieme, una per file, come fa Esplora risorse,
+    la copia che perdeva la gara per la pipe usciva senza consegnare il suo
+    file: manda falso perche' nessuno ascoltava ancora, ascolta falso perche'
+    un'altra aveva preso la pipe un istante prima. Con otto copie partite
+    insieme si perdevano da uno a cinque file a ogni giro; con avvia nessuno
+    (issue 69). avvia viene da istanza.py di MeTeOra 3.31.0, e il tempo
+    massimo di manda dalla 3.31.110.
     """
     ATTENDI = "--attendi"
     ATTESA_DELLA_RIAPERTURA = 60
@@ -8984,11 +9023,24 @@ class IstanzaUnica:
     PAUSA_DELLO_SBLOCCO = 0.05
     # Il messaggio piu' lungo che l'ascolto accetta, in byte.
     MESSAGGIO_MASSIMO = 1 << 20
+    # Quanti secondi una copia che non ha preso la pipe riprova a passare il
+    # suo messaggio a quella che l'ha presa, e ogni quanto: la pipe c'e'
+    # gia', quindi di solito basta il primo tentativo.
+    ATTESA_DELLA_PRIMA = 5.0
+    PASSO_DELL_ATTESA = 0.05
+    # Quanti secondi al piu' dura la stretta di mano di manda con chi tiene
+    # la pipe.
+    TEMPO_DELLA_STRETTA = 3.0
     def __init__(self, nome, variabile_di_prova=None):
         self.nome = nome
         self.variabile_di_prova = variabile_di_prova or f"{nome.upper()}_ISTANZA"
+        import threading
         self.attiva = False
         self._ricevi = None
+        # I messaggi arrivati prima di sapere a chi darli, e la serratura che
+        # li protegge insieme a _ricevi: l'ascolto li scrive dal suo filo.
+        self._in_attesa = []
+        self._serratura = threading.Lock()
         self._fermo = False
         self._mutex = None
         self._filo = None
@@ -9010,20 +9062,49 @@ class IstanzaUnica:
     def _chiave(self, pipe):
         import hashlib
         return hashlib.sha256(f"{self.nome} {pipe}".encode()).digest()
-    def manda(self, messaggio=None):
+    def _connetti(self, pipe, limite):
+        """La connessione con chi tiene la pipe, stretta di mano compresa, o
+        None: se nessuno ascolta, se la chiave non va, o se la stretta dura
+        piu' di limite secondi. Client aspetta la sfida senza scadenza, e una
+        pipe aperta da chi poi tace lascerebbe la copia nuova appesa per
+        sempre: per questo la connessione si fa in un filo, che alla scadenza
+        resta indietro e chiude da se' la connessione, se mai arriva. Niente
+        e' stato mandato, quindi chi tiene la pipe non riceve niente."""
+        import contextlib
+        import threading
+        from multiprocessing.connection import Client
+        esito = {}
+        serratura = threading.Lock()
+        def prova():
+            try:
+                connessione = Client(pipe, family="AF_PIPE", authkey=self._chiave(pipe))
+            # Nessuno ascolta, o sulla pipe c'e' qualcuno che non ha la chiave.
+            except Exception:  # noqa: BLE001 - OSError, EOFError, AuthenticationError: in un filo ogni guasto vale nessuno
+                return
+            with serratura:
+                if esito.get("lasciata"):
+                    with contextlib.suppress(Exception):
+                        connessione.close()
+                    return
+                esito["connessione"] = connessione
+        filo = threading.Thread(target=prova, name=f"{self.nome}, istanza unica, stretta di mano", daemon=True)
+        filo.start()
+        filo.join(max(0.0, limite))
+        with serratura:
+            esito["lasciata"] = True
+            return esito.get("connessione")
+    def manda(self, messaggio=None, limite=None):
         import sys
         if sys.platform != "win32":
             return False
         import contextlib
         import ctypes
         import json
-        from multiprocessing import AuthenticationError
-        from multiprocessing.connection import Client
-        pipe = self.nome_della_pipe()
-        try:
-            connessione = Client(pipe, family="AF_PIPE", authkey=self._chiave(pipe))
-        # Nessuno ascolta, o sulla pipe c'e' qualcuno che non ha la chiave.
-        except (OSError, EOFError, AuthenticationError):
+        # Prima di connettersi: un messaggio che non diventa JSON e' un
+        # errore di chi chiama, e non deve lasciare una connessione a meta'.
+        dati = json.dumps(messaggio or {}).encode("utf-8")
+        connessione = self._connetti(self.nome_della_pipe(), self.TEMPO_DELLA_STRETTA if limite is None else limite)
+        if connessione is None:
             return False
         # AllowSetForegroundWindow con ASFW_ANY: la prima copia puo' venire
         # in primo piano, e lo screen reader la legge.
@@ -9031,15 +9112,53 @@ class IstanzaUnica:
             ctypes.WinDLL("user32").AllowSetForegroundWindow(-1)
         try:
             with connessione:
-                connessione.send_bytes(json.dumps(messaggio or {}).encode("utf-8"))
+                connessione.send_bytes(dati)
         except (OSError, EOFError):
             return False
         return True
-    def ascolta(self, ricevi):
+    def avvia(self, messaggio=None, ricevi=None, attesa=None):
+        import time
+        # Chi ascolta gia' e' la prima: manda parlerebbe con se stessa.
+        if self._ascoltatore is not None:
+            return True
+        if self.manda(messaggio):
+            return False
+        if self.ascolta(ricevi):
+            return True
+        # La pipe e' gia' di un'altra copia: le si passa il messaggio. Il
+        # primo tentativo, di solito, riesce; i seguenti coprono l'attimo fra
+        # la pipe creata e il suo filo dell'ascolto. Se intanto la copia che
+        # l'aveva si chiude, o cade, la pipe torna libera: allora la prende
+        # questa. La stretta di mano non va oltre la scadenza: in tutto
+        # avvia dura al piu' TEMPO_DELLA_STRETTA piu' attesa secondi.
+        fine = time.monotonic() + (self.ATTESA_DELLA_PRIMA if attesa is None else attesa)
+        while True:
+            resto = max(self.PASSO_DELL_ATTESA, fine - time.monotonic())
+            if self.manda(messaggio, limite=min(self.TEMPO_DELLA_STRETTA, resto)):
+                return False
+            if self.ascolta(ricevi) or time.monotonic() >= fine:
+                return True
+            time.sleep(self.PASSO_DELL_ATTESA)
+    def consegna_a(self, ricevi):
+        with self._serratura:
+            self._ricevi = ricevi
+            arrivati, self._in_attesa = self._in_attesa, []
+        return arrivati
+    def _consegna(self, messaggio):
+        with self._serratura:
+            ricevi = self._ricevi
+            if ricevi is None:
+                self._in_attesa.append(messaggio)
+                return
+        # Fuori dalla serratura: ricevi puo' chiamare consegna_a o ferma.
+        ricevi(messaggio)
+    def ascolta(self, ricevi=None):
         import sys
         if self._ascoltatore is not None:
             return True
         if sys.platform != "win32":
+            with self._serratura:
+                self._ricevi, self._in_attesa = ricevi, []
             self.attiva = True
             return True
         import ctypes
@@ -9051,7 +9170,10 @@ class IstanzaUnica:
             ascoltatore = Listener(pipe, family="AF_PIPE", authkey=self._chiave(pipe))
         except OSError:
             return False
-        self._pipe, self._ascoltatore, self._ricevi, self._fermo = pipe, ascoltatore, ricevi, False
+        # Un ascolto nuovo comincia senza messaggi da parte.
+        with self._serratura:
+            self._ricevi, self._in_attesa = ricevi, []
+        self._pipe, self._ascoltatore, self._fermo = pipe, ascoltatore, False
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel32.CreateMutexW.restype = wintypes.HANDLE
         kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
@@ -9076,7 +9198,7 @@ class IstanzaUnica:
             with connessione, contextlib.suppress(Exception):
                 messaggio = json.loads(connessione.recv_bytes(self.MESSAGGIO_MASSIMO).decode("utf-8"))
                 if isinstance(messaggio, dict) and not self._fermo:
-                    self._ricevi(messaggio)
+                    self._consegna(messaggio)
     def ferma(self):
         import contextlib
         import threading
