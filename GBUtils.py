@@ -3,7 +3,7 @@
 	Data concepimento: lunedì 3 febbraio 2020.
 	Raccoglitore di utilità per i miei programmi.
 	Spostamento su github in data 27/6/2024. Da usare come submodule per gli altri progetti.
-	V332 di giovedì 10 dicembre 2026
+	V333 di giovedì 10 dicembre 2026
 Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa ognuna, e come si chiama, sta nella sua docstring.
 	accorcia V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
 	Acusticator V8.10.0 di mercoledì 9 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
@@ -33,7 +33,7 @@ Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa o
 	menu V5.3.0 di sabato 21 novembre 2026 - Gabriele Battaglia (IZ4APU), Stella Gemini 3.5 Flash & ClaudIA (Claude Opus 5.5, modalità auto)
 	nel_cestino V1.1.0 di lunedì 30 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
 	percorso_risorsa V1.0.0 di sabato 12 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, UltraCode)
-	perform_update V1.7.1 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & Stella, poi ClaudIA (Claude Opus 5.5, UltraCode)
+	perform_update V1.7.2 di giovedì 10 dicembre 2026 - Gabriele Battaglia (IZ4APU) & Stella, poi ClaudIA (Claude Fable 5.2)
 	polipo V6.2.0 di giovedì 5 novembre 2026 - Gabriele Battaglia (IZ4APU) & Gemini, poi ClaudIA (Claude Opus 5.5, UltraCode)
 	programma_di_posta V1.0.0 di venerdì 23 ottobre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
 	PUB_GRUPPO e PUB_ISCRIZIONE, costanti di venerdì 23 ottobre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
@@ -69,7 +69,7 @@ import os
 # GBUtils. La variabile passa anche ai processi figli.
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
-VERSION = "332"
+VERSION = "333"
 # Il contesto SSL condiviso da tutte le connessioni sicure: si costruisce alla
 # prima richiesta, perche' caricare gli archivi dei certificati costa.
 _CONTESTO_SSL = None
@@ -797,18 +797,76 @@ def _scarica(url: str, destinazione: str, avanzamento=None, timeout: int = 30) -
 		raise OSError(f"scaricati {esito.arrivati} byte invece di {esito.dichiarati}, download incompleto")
 	return esito.arrivati
 
-def _script_aggiornamento(app_name, exe_name, current_exe, current_dir, source_dir,
+def _per_batch(testo) -> str:
+    """Un valore pronto per stare in uno script batch: il segno di percentuale
+    si raddoppia, perche' cmd lo legge come l'inizio di una variabile e un
+    percorso che lo contiene arriverebbe storpiato."""
+    return str(testo).replace("%", "%%")
+
+def _processi_da_aspettare(current_exe) -> list:
+    """I numeri dei processi che lo script dell'aggiornamento deve veder
+    chiusi prima di toccare l'installazione: questo, che ha chiesto
+    l'aggiornamento, e suo padre quando e' lo stesso eseguibile.
+    Il padre serve per i pacchetti di PyInstaller in un file solo: li' il
+    programma gira in due processi, l'avviatore e il programma vero, e
+    l'avviatore resta vivo ancora un momento dopo la chiusura, a cancellare
+    la cartella temporanea, tenendo occupato l'eseguibile. Finche' lo script
+    aspettava per nome li vedeva tutti e due; aspettando per numero vanno
+    indicati. In un pacchetto a cartella il padre e' Esplora risorse o un
+    terminale, un altro eseguibile, e non si aspetta."""
+    import os
+    attesi = [os.getpid()]
+    genitore = os.getppid()
+    percorso = _eseguibile_del_processo(genitore)
+    if percorso:
+        try:
+            stesso = os.path.samefile(percorso, current_exe)
+        except OSError:
+            stesso = os.path.normcase(os.path.abspath(percorso)) == os.path.normcase(os.path.abspath(current_exe))
+        if stesso and genitore not in attesi:
+            attesi.append(genitore)
+    return attesi
+
+def _script_aggiornamento(app_name, exe_name, processi, current_exe, current_dir, source_dir,
                           temp_dir, zip_path, log_path, pulisci_internal=False,
                           attesa_massima=30) -> str:
     """Compone lo script batch che sostituisce l'installazione.
     Sta fuori da perform_update perche' cosi' si puo' provare senza dover
-    aggiornare davvero un programma.
+    aggiornare davvero un programma: lo fa banco_script_aggiornamento.py, che
+    lo esegue per davvero in una cartella temporanea.
     Lo script aspetta che l'applicazione si sia chiusa per davvero, invece di
     contare tre secondi e sperare; controlla l'esito della copia; se qualcosa
     va storto non cancella l'archivio scaricato, rimette a posto la cartella
     _internal e lascia scritto nel log perche' l'aggiornamento non e' arrivato.
     In ogni caso riavvia l'applicazione, che dopo un fallimento e' ancora
     quella integra di prima.
+    processi sono i numeri dei processi da veder chiusi, quelli di
+    _processi_da_aspettare: lo script aspetta loro e non il nome
+    dell'eseguibile. Fino alla V332 aspettava per nome, e si confondeva con
+    ogni altro processo dello stesso nome: una copia portatile aperta accanto
+    a quella installata, o il lettore di rete di MeTeOra rimasto appeso, gli
+    facevano credere il programma ancora aperto fino alla scadenza (issue 71).
+    Il nome resta nel filtro accanto al numero, cosi' un numero che Windows ha
+    gia' riassegnato a un altro programma non fa aspettare a vuoto. E il nome
+    non si cerca piu' nella risposta di tasklist, che lo tronca a 25
+    caratteri: con un eseguibile dal nome piu' lungo l'attesa finiva subito.
+    Alla scadenza dell'attesa non si tocca niente, lo si scrive nel log e il
+    programma si riavvia lo stesso: fino alla V332 lo script si fermava li', e
+    chi aveva chiesto l'aggiornamento restava senza programma, con una riga
+    di log come sola traccia. Se il processo era davvero ancora aperto, si
+    apre una seconda copia, che con IstanzaUnica passa la mano alla prima.
+    I valori passano da _per_batch, per i percorsi con il segno di
+    percentuale.
+    Prima del riavvio lo script mette PYINSTALLER_RESET_ENVIRONMENT a 1. Lo
+    script eredita l'ambiente del programma che l'ha lanciato, e in un
+    pacchetto di PyInstaller in un file solo quell'ambiente dice a ogni
+    nuovo processo dello stesso eseguibile di essere un figlio, e di usare la
+    cartella temporanea del padre, che a quel punto non c'e' piu': il
+    programma riavviato non partiva. Con quella variabile, che e' la strada
+    indicata da PyInstaller, parte come una copia indipendente, e
+    l'avviatore la toglie dall'ambiente: provato con la 6.22.3. L'ha trovato
+    il giro con il pacchetto vero di banco_script_aggiornamento.py, il 10
+    dicembre 2026.
     Quando pulisci_internal e' vero la vecchia _internal viene messa da parte
     prima della copia e cancellata solo a copia riuscita: e' l'unica cartella
     prodotta interamente da PyInstaller, quindi l'unica che si possa svuotare
@@ -821,6 +879,17 @@ def _script_aggiornamento(app_name, exe_name, current_exe, current_dir, source_d
     La pausa fra un controllo e l'altro si fa con ping e non con timeout,
     perche' timeout rinuncia quando lo standard input e' ridiretto e il ciclo
     di attesa girerebbe a vuoto in un lampo."""
+    (app_name, exe_name, current_exe, current_dir, source_dir, temp_dir, zip_path, log_path) = (
+        _per_batch(valore) for valore in
+        (app_name, exe_name, current_exe, current_dir, source_dir, temp_dir, zip_path, log_path))
+    # Un controllo per processo: tasklist filtra per numero e per nome, e
+    # findstr cerca il numero fra due spazi, perche' quando nessun processo
+    # corrisponde tasklist risponde lo stesso con una riga di avviso.
+    controlli = "\n".join(
+        f'"%SystemRoot%\\System32\\tasklist.exe" /FI "PID eq {numero}" /FI "IMAGENAME eq {exe_name}" /NH 2>nul'
+        f' | "%SystemRoot%\\System32\\findstr.exe" /C:" {numero} " >nul\n'
+        "if not errorlevel 1 goto aspetta"
+        for numero in (int(p) for p in processi))
     if pulisci_internal:
         metti_da_parte = (
             f'if exist "{current_dir}\\_internal_vecchio" rmdir /S /Q "{current_dir}\\_internal_vecchio"\n'
@@ -841,8 +910,9 @@ title Aggiornamento {app_name}
 echo Attendo la chiusura di {app_name}. Non chiudere questa finestra.
 set /a TENTATIVI=0
 :attesa
-"%SystemRoot%\\System32\\tasklist.exe" /FI "IMAGENAME eq {exe_name}" /NH 2>nul | "%SystemRoot%\\System32\\findstr.exe" /I /C:"{exe_name}" >nul
-if errorlevel 1 goto chiuso
+{controlli}
+goto chiuso
+:aspetta
 set /a TENTATIVI+=1
 if %TENTATIVI% GEQ {attesa_massima} goto scaduto
 "%SystemRoot%\\System32\\ping.exe" -n 2 127.0.0.1 >nul
@@ -851,7 +921,7 @@ goto attesa
 echo Aggiornamento non applicato: {app_name} risulta ancora in esecuzione.
 >>"{log_path}" echo Aggiornamento non applicato il %DATE% alle %TIME%, applicazione {app_name}.
 >>"{log_path}" echo L'applicazione era ancora in esecuzione dopo {attesa_massima} secondi, quindi non e' stato toccato niente. L'archivio scaricato resta in {zip_path}.
-goto fine
+goto riavvio
 :chiuso
 echo Applico l'aggiornamento.
 {metti_da_parte}
@@ -870,17 +940,22 @@ echo Aggiornamento non riuscito. Riavvio la versione precedente.
 >>"{log_path}" echo La copia dei file non e' andata a buon fine. L'installazione precedente e' rimasta al suo posto e l'archivio scaricato resta in {zip_path}.
 goto riavvio
 :riavvio
+set PYINSTALLER_RESET_ENVIRONMENT=1
 start "" /D "{current_dir}" "{current_exe}"
-:fine
 (goto) 2>nul & del "%~f0"
 """
 
 def perform_update(download_url: str, app_name: str = "App", avanzamento=None, timeout: int = 30,
                    cartella_log: str | None = None, prima_di_sostituire=None) -> bool:
     """
-    V1.7.1 di sabato 14 novembre 2026 - Gabriele Battaglia (IZ4APU) & Stella, poi ClaudIA (Claude Opus 5.5, UltraCode)
+    V1.7.2 di giovedì 10 dicembre 2026 - Gabriele Battaglia (IZ4APU) & Stella, poi ClaudIA (Claude Fable 5.2)
     Scarica l'aggiornamento, lo estrae e avvia lo script che sostituisce
     l'installazione, poi restituisce True perche' il chiamante possa chiudersi.
+    Lo script aspetta la chiusura di questo processo, per numero e non per
+    nome: un'altra copia del programma, o un suo processo rimasto appeso, non
+    lo trattengono piu'. Se dopo 30 secondi il processo e' ancora aperto non
+    tocca niente, lo scrive nel log e riavvia comunque il programma: fino
+    alla V1.7.1 si fermava li', e il programma chiuso non tornava (issue 71).
     Il download avviene con la verifica dei certificati attiva, tramite
     contesto_ssl: dalla V1.6.1 vale l'archivio di sistema piu' certifi, cosi'
     una radice che Windows non ha ancora scaricato non blocca l'aggiornamento.
@@ -974,6 +1049,7 @@ def perform_update(download_url: str, app_name: str = "App", avanzamento=None, t
         bat_content = _script_aggiornamento(
             app_name=app_name,
             exe_name=exe_name,
+            processi=_processi_da_aspettare(current_exe),
             current_exe=current_exe,
             current_dir=current_dir,
             source_dir=source_dir,
@@ -8032,6 +8108,12 @@ def _versione_processo(identificativo):
 	"""La versione del prodotto dell'eseguibile di un processo in esecuzione,
 	o None se il processo non si apre. Il percorso dell'eseguibile, che per
 	un programma portatile contiene il nome dell'utente, non esce da qui."""
+	percorso = _eseguibile_del_processo(identificativo)
+	return None if percorso is None else _versione_file(percorso)
+
+def _eseguibile_del_processo(identificativo):
+	"""Il percorso dell'eseguibile di un processo in esecuzione, o None se il
+	processo non si apre. Fino alla V332 stava dentro _versione_processo."""
 	import ctypes
 	from ctypes import wintypes
 	kernel32 = ctypes.WinDLL("kernel32")
@@ -8051,7 +8133,7 @@ def _versione_processo(identificativo):
 			return None
 	finally:
 		kernel32.CloseHandle(manico)
-	return _versione_file(percorso.value)
+	return percorso.value
 
 def _segnale_screen_reader():
 	"""SPI_GETSCREENREADER, il segnale generale che uno screen reader e' in

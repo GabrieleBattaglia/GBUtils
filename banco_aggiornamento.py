@@ -313,8 +313,12 @@ def main():
 		eventi.append("scaricato")
 		return 5
 
+	scritto = []
+
 	def popen_finto(comando, **_chiavi):
 		eventi.append("script avviato")
+		with open(comando[0], encoding="utf-8") as f:
+			scritto.append(f.read())
 
 	GBUtils._scarica = scarica_finto
 	subprocess.Popen = popen_finto
@@ -342,6 +346,10 @@ def main():
 	verifica("perform_update: riesce", riuscito is True)
 	verifica("perform_update: la frase prima dello script",
 			 eventi == ["scaricato", "frase", "script avviato"], eventi)
+	# Lo script aspetta questo processo per numero, non per nome: fino alla
+	# V332 aspettava ogni processo chiamato come l'eseguibile (issue 71).
+	verifica("perform_update: lo script aspetta il numero di questo processo",
+			 len(scritto) == 1 and f'"PID eq {os.getpid()}" /FI "IMAGENAME eq App.exe"' in scritto[0], scritto)
 
 	prove_del_controllo_vero()
 
