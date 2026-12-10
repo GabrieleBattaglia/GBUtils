@@ -3,7 +3,7 @@
 	Data concepimento: lunedì 3 febbraio 2020.
 	Raccoglitore di utilità per i miei programmi.
 	Spostamento su github in data 27/6/2024. Da usare come submodule per gli altri progetti.
-	V331 di mercoledì 9 dicembre 2026
+	V332 di giovedì 10 dicembre 2026
 Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa ognuna, e come si chiama, sta nella sua docstring.
 	accorcia V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
 	Acusticator V8.10.0 di mercoledì 9 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
@@ -49,7 +49,27 @@ Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa o
 	Tastiera V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
 	update_checker V1.7.2 di mercoledì 9 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
 '''
-VERSION = "331"
+# L'unico import in testa al modulo, e deve restare la prima istruzione: serve
+# alla riga qui sotto, che vale soltanto se arriva prima che numpy o scipy si
+# carichino nel processo. Tutti gli altri import stanno dentro le funzioni.
+import os
+
+# Un filo solo per OpenBLAS, la libreria dei prodotti fra matrici che numpy e
+# scipy portano ciascuno nella sua copia. Appena si carica, OpenBLAS impegna
+# un buffer per ogni filo del processore, anche se nessuno lo usa mai:
+# misurato il 10 dicembre 2026 su 32 fili, 757 MB dopo numpy e 1556 dopo
+# scipy.signal, contro 18 e 78 con un filo solo. I suoni di GBUtils non fanno
+# prodotti fra matrici, e i tempi di sintesi, filtri e cambio di frequenza
+# restano gli stessi. E' la issue 75.
+# Vale per i programmi che importano GBUtils prima di numpy o di scipy, che
+# sono quasi tutti: chi importa numpy per primo mette questa stessa riga in
+# testa al suo script d'avvio, prima di ogni import. setdefault lascia stare
+# la scelta di chi ha gia' impostato la variabile: un programma che fa calcolo
+# pesante fra matrici la imposta al numero che vuole prima di importare
+# GBUtils. La variabile passa anche ai processi figli.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
+VERSION = "332"
 # Il contesto SSL condiviso da tutte le connessioni sicure: si costruisce alla
 # prima richiesta, perche' caricare gli archivi dei certificati costa.
 _CONTESTO_SSL = None
