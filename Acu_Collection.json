@@ -1742,7 +1742,8 @@
     "notifica_tramite_interfaccia_utente_2": {
         "descrizione": "Notifica breve di interfaccia: due note di seno che scendono di una terza minore, re diesis 6 e do 6, in 150 ms. Un avviso discreto, che chiude verso il basso.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -1769,7 +1770,8 @@
     "notifica_tramite_interfaccia_utente_3": {
         "descrizione": "Notifica breve di interfaccia: due note di seno che salgono di una nona, da fa diesis 6 a sol diesis 7, in 150 ms. Un avviso squillante, che si apre verso l'alto.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -2034,6 +2036,7 @@
     "menu_triplicato_verso_il_basso_3": {
         "descrizione": "Tripletta menu direzione down variante 3.",
         "usato_da": [
+            "soundclay",
             "tornello"
         ],
         "score": [
@@ -2568,7 +2571,8 @@
     "salto_del_gioco_1": {
         "descrizione": "Salto da videogioco: un fischio di seno che sale di due ottave, da do 4 a do 6, in 200 ms. Va bene per un balzo, un passaggio a un livello superiore o un'apertura; il 10 è lo stesso salto un'ottava sotto.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -3870,6 +3874,7 @@
         "usato_da": [
             "meteora",
             "quinqu",
+            "soundclay",
             "stellaterm"
         ],
         "score": [
@@ -4461,7 +4466,8 @@
     "in_linea_ideale": {
         "descrizione": "Nota stabile - valore esattamente in linea con l'ideale.",
         "usato_da": [
-            "quinqu"
+            "quinqu",
+            "soundclay"
         ],
         "score": [
             [
@@ -4750,6 +4756,7 @@
     "tornello_time_machine": {
         "descrizione": "Effetto rewind per Time Machine",
         "usato_da": [
+            "soundclay",
             "tornello"
         ],
         "score": [
@@ -4873,6 +4880,7 @@
     "tornello_aggiunta_giocatore": {
         "descrizione": "Suono per aggiunta giocatore (due note ascendenti rapide)",
         "usato_da": [
+            "soundclay",
             "tornello"
         ],
         "score": [
@@ -5822,6 +5830,9 @@
     },
     "perfect_bonus": {
         "descrizione": "arpeggio ascendente di do maggiore, premio pieno",
+        "usato_da": [
+            "soundclay"
+        ],
         "score": [
             [
                 "c5",
@@ -6050,6 +6061,9 @@
     },
     "radio_fuori_sintonia": {
         "descrizione": "manopola girata fra le stazioni, disturbi e fruscii",
+        "usato_da": [
+            "soundclay"
+        ],
         "score": [
             [
                 "400-1200",
@@ -6313,7 +6327,8 @@
         "descrizione": "tre note che salgono e restano sospese, una scoperta.",
         "usato_da": [
             "mess",
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -6468,6 +6483,7 @@
         "usato_da": [
             "mess",
             "meteora",
+            "soundclay",
             "tornello"
         ],
         "score": [
@@ -6512,6 +6528,7 @@
             "mess",
             "meteora",
             "pokermachine",
+            "soundclay",
             "tornello"
         ],
         "score": [
@@ -6674,7 +6691,8 @@
         "usato_da": [
             "batnav",
             "mess",
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -9525,6 +9543,7 @@
         "usato_da": [
             "meditimer",
             "mess",
+            "soundclay",
             "stellaterm"
         ],
         "score": [
@@ -13196,7 +13215,8 @@
     "meteora_aggancio": {
         "descrizione": "MeTeOra, Maiuscolo+F8 aggancia l'inseguimento del brano: zap laser che sale in portamento da la diesis 2 a do diesis 7, onda e durata di laser_da_gioco_3, che fa lo stesso scendendo ed e' il suono dello sgancio. Va bene per ogni aggancio, attivazione o presa.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -13597,7 +13617,8 @@
         "descrizione": "MeTeOra, un valore delle impostazioni è applicato: un trillo rapido di seno fra do diesis 6 e re diesis 6, ripetuto due volte, che si posa sul sol diesis 6 una quarta più su, al centro; 210 ms. Va bene per ogni valore accettato, una regolazione andata a segno o una preferenza cambiata.",
         "usato_da": [
             "mess",
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -14299,7 +14320,8 @@
     "meteora_tono_su": {
         "descrizione": "MeTeOra, il tasto F alza il tono di un semitono: onda sinusoidale morbida, il la 5 che sale di un semitono al la diesis 5, al centro; 140 ms. Il gesto opposto è meteora_tono_giu, che dal la 5 scende al sol diesis 5. Va bene per ogni intonazione alzata di un passo, o per un trasporto verso l'acuto.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -14326,7 +14348,8 @@
     "meteora_tono_giu": {
         "descrizione": "MeTeOra, il tasto H abbassa il tono di un semitono: onda sinusoidale morbida, il la 5 che scende di un semitono al sol diesis 5, al centro; 140 ms. Il gesto opposto è meteora_tono_su, che dal la 5 sale al la diesis 5. Va bene per ogni intonazione abbassata di un passo, o per un trasporto verso il grave.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -14613,7 +14636,8 @@
         "descrizione": "MeTeOra, Maiuscolo con la E accentata riporta a zero tutte le bande dell'equalizzatore: tre soffi di rumore rosa, grave a sinistra, medio al centro e acuto a destra, ciascuno stretto all'inizio e largo alla fine, tre picchi che si appiattiscono uno dopo l'altro; 230 ms. È il gesto di meteora_banda_azzerata steso su tutto lo spettro. Va bene per azzerare insieme tutte le regolazioni di un mixer o di un equalizzatore.",
         "usato_da": [
             "mess",
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -14727,6 +14751,7 @@
     "spugna": {
         "descrizione": "Suono per cancellazione rapida di qualcosa, eliminazione, pulizia, sgombro.",
         "usato_da": [
+            "soundclay",
             "stellaterm"
         ],
         "score": [
@@ -14839,7 +14864,8 @@
         "descrizione": "MeTeOra, Maiuscolo con F2 accende i sottotitoli letti, o passa alla traccia seguente: sinusoide, due glissando brevi al centro che salgono, da la 5 a do 6 e da la 5 a mi 6, separati da una pausa di 30 ms, come due parole dette con la voce che sale; 190 ms. Il gesto opposto è meteora_sottotitoli_spenti. Va bene per ogni testo che comincia a essere letto.",
         "usato_da": [
             "mess",
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -14872,7 +14898,8 @@
     "meteora_sottotitoli_spenti": {
         "descrizione": "MeTeOra, Maiuscolo con F2 spegne i sottotitoli letti: sinusoide, i due glissando di meteora_sottotitoli_accesi al contrario, da mi 6 a la 5 e da do 6 a la 5, che scendono, come una voce che tace; 190 ms. Va bene per ogni lettura che si ferma.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -15152,7 +15179,8 @@
         "descrizione": "MeTeOra, un'operazione annullata da chi usa il programma, con Esc in un campo o con No a una domanda: sinusoide, la 4, sol diesis 4 e sol 4 al centro, tre passi di semitono che scendono e si spengono, come un passo indietro; 200 ms. È un'altra cosa da annullato, che in MeTeOra è lo stop. Va bene per ogni domanda a cui si risponde di no.",
         "usato_da": [
             "mess",
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -15186,7 +15214,8 @@
         "descrizione": "MeTeOra, un ramo della plancia riletto da capo con Aggiorna, per esempio Questo PC o una cartella: onda triangolare, re 5 e la 5 due volte, al centro, rapidi come le due frecce che girano in tondo dell'aggiornamento; 200 ms. Va bene per ogni elenco riletto da capo.",
         "usato_da": [
             "mess",
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -15252,7 +15281,8 @@
     "meteora_file_rinominato": {
         "descrizione": "MeTeOra, Rinomina file: il file cambia nome sul disco. Sinusoide, mi 5 a sinistra, la 5 al centro e mi 6 a destra, una quarta e una quinta che salgono scorrendo da sinistra a destra, come un'etichetta riscritta; 180 ms. Va bene per ogni nome cambiato su un disco.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -15331,7 +15361,8 @@
     "meteora_tag_cambiato": {
         "descrizione": "MeTeOra, un tag scritto nel file, come il titolo o l'album: onda triangolare, una scivolata dal fa 5 al do 6, come una scritta che si aggiorna; 120 ms. Lo specchio e' meteora_tag_cancellato. Va bene per ogni dato salvato in un file.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -26881,7 +26912,8 @@
     "meteora_statistiche_azzerate": {
         "descrizione": "MeTeOra, le statistiche si azzerano: onda sinusoidale, una scivolata veloce dal la 6 al do 5 che va da destra a sinistra, i contatori che tornano indietro, un do 4 grave al centro, lo zero, e un sol 4 breve, il conto che riparte; 300 ms. Diverso da meteora_marcatori_cancellati, la cascata sull'accordo di re minore. Va bene per azzerare contatori, punteggi o una raccolta di dati.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -27332,7 +27364,8 @@
     "meteora_playlist_mescolata": {
         "descrizione": "MeTeOra, Mescola rimescola una playlist: onda triangolare, le quattro note di meteora_playlist_ordinata buttate in disordine, si 4, sol 4, do 5, la 4 e si 4, brevi, che rimbalzano fra destra e sinistra stringendosi verso il centro, e un la 4 finale al centro che resta sospeso, senza tornare al do; 250 ms. Diverso da mazzo_mescolato, una raffica di fruscii di rumore azzurro, e dalle due note di seno della riproduzione casuale. Va bene per ogni elenco messo in un ordine a caso.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -28799,7 +28832,8 @@
     "meteora_scheda_sparita": {
         "descrizione": "MeTeOra, la scheda audio scelta non c'è più, per esempio delle cuffie Bluetooth spente o uscite di portata, e musica ed effetti passano alla scheda automatica: onda sinusoidale morbida, la 5 ed mi 5 brevi al centro che scendono, una pausa, poi un portamento lungo da la 4 a mi 4 che cala, come un suono che si allontana; 280 ms. È il gemello opposto di meteora_scheda_tornata. Va bene per un dispositivo scollegato o perso.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -28838,7 +28872,8 @@
     "meteora_scheda_tornata": {
         "descrizione": "MeTeOra, la scheda audio scelta è tornata, per esempio delle cuffie Bluetooth riaccese, e musica ed effetti ci rientrano: onda sinusoidale morbida, un portamento da mi 4 a la 4 che sale, una pausa, poi mi 5 breve e la 5 pieno al centro; 310 ms. È il gemello opposto di meteora_scheda_sparita, la stessa figura letta al contrario. Va bene per un dispositivo ricollegato o ritrovato.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -35231,7 +35266,8 @@
     "meteora_segnalibro_messo": {
         "descrizione": "MeTeOra, Ctrl e Maiuscolo con H mettono il segnalibro: onda triangolare, il nastro che scivola fra le pagine, un portamento dal sol 5 al re 6 a sinistra, e il segno che resta, un la 6 a destra; 180 ms. E' lo specchio di meteora_segnalibro_tolto. Va bene per mettere un segnalibro, segnare un punto da ritrovare, appuntare.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -35264,7 +35300,8 @@
     "meteora_segnalibro_tolto": {
         "descrizione": "MeTeOra, Ctrl con H toglie il segnalibro: onda triangolare, il segno che si stacca, un la 6 a destra, e il nastro che scivola fuori, un portamento dal re 6 al sol 5 a sinistra; 160 ms. E' lo specchio di meteora_segnalibro_messo. Va bene per togliere un segnalibro, cancellare un punto segnato.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -36299,7 +36336,8 @@
     "meteora_cartella_delle_registrazioni": {
         "descrizione": "MeTeOra, si apre la cartella delle registrazioni in Esplora risorse, con Ctrl, Alt e R: triangolo, re 5 a sinistra, la 5 a destra e re 6 al centro, una porta che si apre larga; 190 ms. Scelto da Gabriele all'ascolto alla cieca dell'11 novembre 2026, fra tre stili. Va bene per ogni cartella o finestra che si apre fuori dal programma.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "soundclay"
         ],
         "score": [
             [
@@ -36377,6 +36415,9 @@
     },
     "soffio_che_prende_velocita": {
         "descrizione": "Rumore rosa, un soffio che sale da 300-1200 a 1500-5000 Hz, come un nastro che prende velocità, e uno scatto breve in alto; 180 ms. Va bene per ogni avvio, o motore che parte.",
+        "usato_da": [
+            "soundclay"
+        ],
         "score": [
             [
                 "300-1200.1500-5000",
@@ -36518,6 +36559,9 @@
     },
     "soffio_che_riparte": {
         "descrizione": "Rumore rosa, un soffio piano in basso, poi uno che sale da 400-1500 a 1500-5000 Hz; 160 ms. Lo specchio è soffio_che_rallenta. Va bene per ogni ripresa dopo una pausa.",
+        "usato_da": [
+            "soundclay"
+        ],
         "score": [
             [
                 "400-1500",
@@ -36760,6 +36804,9 @@
     },
     "quattro_passi_a_destra": {
         "descrizione": "Seno, mi 5, si 5, mi 6 e di nuovo si 5, quattro passi da sinistra a destra; 150 ms. Va bene per ogni spostamento verso un posto.",
+        "usato_da": [
+            "soundclay"
+        ],
         "score": [
             [
                 "e5",
@@ -39566,6 +39613,9 @@
     },
     "Mancano_10_secondi": {
         "descrizione": "Su un timer, avviso di scadenza imminente",
+        "usato_da": [
+            "soundclay"
+        ],
         "score": [
             [
                 "d#8",
@@ -39679,6 +39729,165 @@
             0.0,
             100.0,
             40.0
+        ]
+    },
+    "soundclay_duplicato_coi_cavi": {
+        "descrizione": "Un oggetto duplicato insieme ai suoi cavi: i due tic di doppio_tic_conferma, mi 6 e si 6 di seno, poi una breve scivolata dal si 5 al mi 6, il cavo che segue la copia; 290 ms.",
+        "usato_da": [
+            "soundclay"
+        ],
+        "score": [
+            [
+                "e6",
+                0.035,
+                -0.15,
+                -0.1
+            ],
+            [
+                "p",
+                0.05,
+                0.0,
+                0.0
+            ],
+            [
+                "b6",
+                0.045,
+                0.15,
+                -0.05
+            ],
+            [
+                "p",
+                0.04,
+                0.0,
+                0.0
+            ],
+            [
+                "b5.e6",
+                0.09,
+                0.0,
+                -0.05
+            ]
+        ],
+        "kind": 1,
+        "adsr": [
+            1.0,
+            60.0,
+            0.0,
+            30.0
+        ]
+    },
+    "soundclay_tutti_selezionati": {
+        "descrizione": "Tutti gli oggetti selezionati: la tripletta di menu_triplicato_su_4, do 4, re 4 e mi 4 di seno da sinistra a destra, in 316 ms che accelerano, con attacco e rilascio morbidi perché non scatti.",
+        "usato_da": [
+            "soundclay"
+        ],
+        "score": [
+            [
+                "c4",
+                0.121,
+                -0.245,
+                0.0
+            ],
+            [
+                "d4",
+                0.106,
+                -0.039,
+                0.0
+            ],
+            [
+                "e4",
+                0.088,
+                0.255,
+                0.0
+            ]
+        ],
+        "kind": 1,
+        "adsr": [
+            8.0,
+            0.0,
+            100.0,
+            25.0
+        ]
+    },
+    "soundclay_nome_tolto": {
+        "descrizione": "Un nome tolto, che torna quello di prima: lo specchio di meteora_file_rinominato, seno, mi 6 a destra, la 5 al centro e mi 5 a sinistra; 180 ms.",
+        "usato_da": [
+            "soundclay"
+        ],
+        "score": [
+            [
+                "e6",
+                0.05,
+                0.4,
+                -0.08
+            ],
+            [
+                "a5",
+                0.05,
+                0.0,
+                -0.08
+            ],
+            [
+                "e5",
+                0.08,
+                -0.4,
+                -0.08
+            ]
+        ],
+        "kind": 1,
+        "adsr": [
+            5.0,
+            0.0,
+            100.0,
+            20.0
+        ]
+    },
+    "soundclay_colore_cambiato": {
+        "descrizione": "Il colore di un cavo cambiato: due scintille di rumore, fra 2,8 e 6,5 kHz a destra e fra 3,6 e 7,2 kHz a sinistra, in 500 ms con una coda piena: lo scintillio_di_ghiaccio più lungo e meno acuto, perché non si perda.",
+        "usato_da": [
+            "soundclay"
+        ],
+        "score": [
+            [
+                "2800-6500",
+                0.28,
+                0.4,
+                0.15
+            ],
+            [
+                "3600-7200",
+                0.22,
+                -0.4,
+                0.1
+            ]
+        ],
+        "kind": 8,
+        "adsr": [
+            1.0,
+            50.0,
+            35.0,
+            30.0
+        ]
+    },
+    "soundclay_ottava_giu": {
+        "descrizione": "Un'ottava più giù, o qualcosa che scende di due ottave: lo specchio di salto_del_gioco_1, un fischio di seno che scende dal do 6 al do 4 in 200 ms.",
+        "usato_da": [
+            "soundclay"
+        ],
+        "score": [
+            [
+                "c6.c4",
+                0.2,
+                0.0,
+                0.0
+            ]
+        ],
+        "kind": 1,
+        "adsr": [
+            0.01,
+            0.0,
+            100.0,
+            0.1
         ]
     }
 }
