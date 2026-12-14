@@ -39889,5 +39889,104 @@
             100.0,
             0.1
         ]
+    },
+    "soundclay_casa_in_scrittura": {
+        "descrizione": "SoundClay, una lettera comincia a scrivere una casa: un bip brevissimo di seno, la 6, 30 ms.",
+        "usato_da": [
+            "soundclay"
+        ],
+        "score": [
+            [
+                "a6",
+                0.03,
+                0.0,
+                -0.2
+            ]
+        ],
+        "kind": 1,
+        "adsr": [
+            5.0,
+            0.0,
+            100.0,
+            30.0
+        ]
+    },
+    "soundclay_casa_raggiunta": {
+        "descrizione": "SoundClay, la casa scritta c'è e il cursore ci va: due note brevi di seno che salgono di una quarta, mi 6 e la 6; 130 ms.",
+        "usato_da": [
+            "soundclay"
+        ],
+        "score": [
+            [
+                "e6",
+                0.05,
+                -0.15,
+                -0.15
+            ],
+            [
+                "p",
+                0.02,
+                0.0,
+                0.0
+            ],
+            [
+                "a6",
+                0.06,
+                0.15,
+                -0.15
+            ]
+        ],
+        "kind": 1,
+        "adsr": [
+            5.0,
+            0.0,
+            100.0,
+            25.0
+        ]
+    },
+    "soundclay_casa_sbagliata": {
+        "descrizione": "SoundClay, la casa scritta non c'è o è fuori dalla griglia: tre note brevi di triangolo che scendono, mi 5, do 5 e la 4; 200 ms.",
+        "usato_da": [
+            "soundclay"
+        ],
+        "score": [
+            [
+                "e5",
+                0.05,
+                0.0,
+                -0.1
+            ],
+            [
+                "p",
+                0.015,
+                0.0,
+                0.0
+            ],
+            [
+                "c5",
+                0.05,
+                0.0,
+                -0.1
+            ],
+            [
+                "p",
+                0.015,
+                0.0,
+                0.0
+            ],
+            [
+                "a4",
+                0.07,
+                0.0,
+                -0.1
+            ]
+        ],
+        "kind": 3,
+        "adsr": [
+            5.0,
+            0.0,
+            100.0,
+            25.0
+        ]
     }
 }
