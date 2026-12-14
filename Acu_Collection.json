@@ -8207,6 +8207,7 @@
     "pokermachine_record_vincita": {
         "descrizione": "Poker Machine, record di vincita in una mano: scivolata di due ottave verso l'alto e arpeggio brillante che torna a sinistra",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -8297,6 +8298,7 @@
     "pokermachine_record_mani": {
         "descrizione": "Poker Machine, primato di mani senza fallimenti superato: tre squilli uguali, una nota alta e una piu' alta che attraversa",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -11046,6 +11048,7 @@
     "pokermachine_trofeo_colore_cuori": {
         "descrizione": "Poker Machine, trofeo, il Colore di cuori: il colore che rimbalza fra due ottave, sul do",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -11109,6 +11112,7 @@
     "pokermachine_trofeo_colore_quadri": {
         "descrizione": "Poker Machine, trofeo, il Colore di quadri: il colore che rimbalza fra due ottave, sul re",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -11172,6 +11176,7 @@
     "pokermachine_trofeo_colore_picche": {
         "descrizione": "Poker Machine, trofeo, il Colore di picche: il colore che rimbalza fra due ottave, sul fa",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -11235,6 +11240,7 @@
     "pokermachine_trofeo_tris_gemello": {
         "descrizione": "Poker Machine, trofeo, il Tris gemello: tre coppie di note gemelle allo specchio e una nota alta",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -11316,6 +11322,7 @@
     "pokermachine_trofeo_poker_assi": {
         "descrizione": "Poker Machine, trofeo, il Poker d'assi: quattro colpi alti da sinistra a destra e un volo verso l'alto",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -11385,6 +11392,7 @@
     "pokermachine_trofeo_tutti_i_punteggi": {
         "descrizione": "Poker Machine, trofeo, tutti i punteggi: un arpeggio lungo che sale per tre ottave e si posa in alto",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -11478,6 +11486,7 @@
     "pokermachine_trofeo_killer_5": {
         "descrizione": "Poker Machine, trofeo, sopravvissuto alla quinta Killer Hand: il tritono della Killer Hand, un tono piu' su, che si risolve",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -11535,6 +11544,7 @@
     "pokermachine_trofeo_killer_9": {
         "descrizione": "Poker Machine, trofeo, sopravvissuto alla nona Killer Hand: il tritono due volte, grave e poi acuto, e una risoluzione lunga",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -11610,6 +11620,7 @@
     "pokermachine_trofeo_tre_scudi": {
         "descrizione": "Poker Machine, trofeo, tre scudi insieme: tre arpeggi metallici a sinistra, al centro e a destra",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -11709,6 +11720,7 @@
     "pokermachine_trofeo_fiches_1000": {
         "descrizione": "Poker Machine, trofeo, mille fiches: una cascata di monete",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -11772,6 +11784,7 @@
     "pokermachine_trofeo_fiches_10000": {
         "descrizione": "Poker Machine, trofeo, diecimila fiches: due cascate di monete",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -11853,6 +11866,7 @@
     "pokermachine_trofeo_fiches_100000": {
         "descrizione": "Poker Machine, trofeo, centomila fiches: tre cascate di monete",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -11952,6 +11966,7 @@
     "pokermachine_trofeo_fiches_1000000": {
         "descrizione": "Poker Machine, trofeo, un milione di fiches: quattro cascate di monete e una campana grave",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -12075,6 +12090,7 @@
     "pokermachine_trofeo_rimonta": {
         "descrizione": "Poker Machine, trofeo, la rimonta: una scivolata lunghissima dal grave all'acuto che attraversa lo stereo",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -12129,6 +12145,7 @@
     "pokermachine_trofeo_tutto_vinto": {
         "descrizione": "Poker Machine, trofeo, vinto puntando tutto: un accordo che si apre di colpo e una nota lunga che cresce",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -12201,6 +12218,7 @@
     "pokermachine_trofeo_montepremi": {
         "descrizione": "Poker Machine, trofeo, il montepremi vinto almeno una volta: campane che scendono e salgono, e un rintocco grave",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -12294,6 +12312,7 @@
     "pokermachine_trofeo_serie_500": {
         "descrizione": "Poker Machine, trofeo, cinquecento mani in una serie: una nota lunga che sale di una quinta, dal re, da sinistra a destra",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -12339,6 +12358,7 @@
     "pokermachine_trofeo_serie_1000": {
         "descrizione": "Poker Machine, trofeo, mille mani in una serie: una nota lunghissima che sale di due ottave e torna indietro nello stereo",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -12390,6 +12410,7 @@
     "pokermachine_trofeo_dieci_pagate": {
         "descrizione": "Poker Machine, trofeo, dieci mani pagate di fila: dieci note veloci che salgono alternando le casse",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -12495,6 +12516,7 @@
     "pokermachine_trofeo_cento_ottime": {
         "descrizione": "Poker Machine, trofeo, cento tenute ottime di fila: un arpeggio veloce che sale e ridiscende, piano come il consiglio",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -12570,6 +12592,7 @@
     "pokermachine_trofeo_cinque_raddoppi": {
         "descrizione": "Poker Machine, trofeo, cinque raddoppi riusciti di fila: cinque coppie di note che salgono rimbalzando fra le casse",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -13152,6 +13175,7 @@
     "pokermachine_trofeo_colore_fiori": {
         "descrizione": "Poker Machine, trofeo, il Colore di fiori: il colore che rimbalza fra due ottave, sul sol",
         "usato_da": [
+            "ciechino",
             "pokermachine"
         ],
         "score": [
@@ -37428,9 +37452,6 @@
     },
     "ciechino_livello_su": {
         "descrizione": "Ciechino, i centri del livello sono fatti e si sale di livello: una breve frase che sale, onda triangolare, l'arpeggio di re maggiore, la 4, re 5, fa diesis 5 e la 5, da sinistra verso destra, e un re 6 lungo che resta in alto; 580 ms. Lo specchio è ciechino_partita_finita, che scende in minore. Va bene per un livello superato, un traguardo o una promozione.",
-        "usato_da": [
-            "ciechino"
-        ],
         "score": [
             [
                 "a4",
