@@ -3,7 +3,7 @@
 	Data concepimento: lunedì 3 febbraio 2020.
 	Raccoglitore di utilità per i miei programmi.
 	Spostamento su github in data 27/6/2024. Da usare come submodule per gli altri progetti.
-	V336 di giovedì 10 dicembre 2026
+	V341 di martedì 15 dicembre 2026
 Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa ognuna, e come si chiama, sta nella sua docstring.
 	accorcia V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
 	Acusticator V8.10.0 di mercoledì 9 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
@@ -30,7 +30,7 @@ Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa o
 	lingua_di_sistema V1.0.0 di sabato 12 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, UltraCode)
 	manuale V2.1.0 di venerdì 11 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Fable 5.1, UltraCode)
 	Mazzo V6.1.0 di martedì 8 settembre 2026 - Gabriele Battaglia (IZ4APU), Gemini 2.5 & ClaudIA (Claude Fable 5.1, UltraCode)
-	menu V5.3.0 di sabato 21 novembre 2026 - Gabriele Battaglia (IZ4APU), Stella Gemini 3.5 Flash & ClaudIA (Claude Opus 5.5, modalità auto)
+	menu V5.4.0 di martedì 15 dicembre 2026 - Gabriele Battaglia (IZ4APU), Stella Gemini 3.5 Flash & ClaudIA (Claude Opus 5.5, modalità auto)
 	nel_cestino V1.1.0 di lunedì 30 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
 	percorso_risorsa V1.0.0 di sabato 12 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, UltraCode)
 	perform_update V1.8.0 di giovedì 10 dicembre 2026 - Gabriele Battaglia (IZ4APU) & Stella, poi ClaudIA (Claude Fable 5.2)
@@ -69,7 +69,7 @@ import os
 # GBUtils. La variabile passa anche ai processi figli.
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
-VERSION = "336"
+VERSION = "341"
 # Il contesto SSL condiviso da tutte le connessioni sicure: si costruisce alla
 # prima richiesta, perche' caricare gli archivi dei certificati costa.
 _CONTESTO_SSL = None
@@ -7553,8 +7553,42 @@ def manuale(nf=None, testo=None, nome="", codifica=None, righe_pagina=None):
 			if tasto == '\x1b': return False
 	return True
 
+# L'ordine per frequenza di menu, dalla V5.4.0 (issue 76): a ogni scelta
+# tutti i punteggi si moltiplicano per l'invecchiamento e la voce scelta
+# riceve 1; sotto la soglia una voce esce dal dizionario. Con 0,97 una voce
+# abbandonata dimezza in circa 23 scelte, una usata sempre si ferma intorno
+# a 33, e una usata una volta sola sparisce dopo circa 100 scelte di altre
+# voci (scelta di Gabriele del 15 dicembre 2026).
+_MENU_INVECCHIAMENTO = 0.97
+_MENU_SOGLIA = 0.05
+
+def _punteggio_di_frequenza(valore):
+    """Il punteggio di una voce come numero: zero per cio' che manca o non e'
+    un numero finito e positivo, cosi' un file rovinato non ferma menu."""
+    import math
+    try:
+        numero = float(valore)
+    except (TypeError, ValueError):
+        return 0.0
+    return numero if math.isfinite(numero) and numero > 0 else 0.0
+
+def _conta_la_scelta(contatori, chiave):
+    """Invecchia i contatori di un menu e aggiunge 1 alla voce scelta, sul
+    posto, cosi' il programma che li ha passati li ritrova aggiornati. Le
+    chiavi diventano testo, come le renderebbe il JSON, i punteggi si
+    arrotondano a tre decimali e le voci sotto la soglia escono; quelle che
+    restano si riscrivono dalla piu' usata, per chi legge il file."""
+    nome = str(chiave)
+    nuovi = {}
+    for voce, valore in contatori.items():
+        nuovi[str(voce)] = nuovi.get(str(voce), 0.0) + _punteggio_di_frequenza(valore) * _MENU_INVECCHIAMENTO
+    nuovi[nome] = nuovi.get(nome, 0.0) + 1.0
+    rimasti = sorted(((voce, round(valore, 3)) for voce, valore in nuovi.items() if valore >= _MENU_SOGLIA), key=lambda coppia: -coppia[1])
+    contatori.clear()
+    contatori.update(rimasti)
+
 def menu(d=None, p="> ", ntf="", show=True, show_only=False, keyslist=True, pager=20, show_on_filter=True, numbered=False, ordered=True, empty_enter=None, intestazione=""):
-    """V5.3.0 di sabato 21 novembre 2026 - Gabriele Battaglia (IZ4APU), Stella Gemini 3.5 Flash & ClaudIA (Claude Opus 5.5, modalità auto)
+    """V5.4.0 di martedì 15 dicembre 2026 - Gabriele Battaglia (IZ4APU), Stella Gemini 3.5 Flash & ClaudIA (Claude Opus 5.5, modalità auto)
     Crea un menu interattivo da un dizionario, con filtraggio e autocompletamento robusto.
     Parametri:
     d: dizionario con coppie chiave:descrizione.
@@ -7584,6 +7618,28 @@ def menu(d=None, p="> ", ntf="", show=True, show_only=False, keyslist=True, page
       maiuscola venivano tutte prima della a, e in Acu_Maker
       Laser_destra_sinistra stava in cima ai preset (collaudo di Gabriele
       del 14 novembre 2026).
+      Dalla V5.4.0 ordered puo' essere anche un dizionario di contatori, per
+      l'ordine per frequenza d'uso (issue 76): la chiave della voce e il suo
+      punteggio. Le voci vanno dal punteggio piu' alto, quelle senza
+      punteggio valgono zero, e a parita' vale l'ordine alfabetico. Vale
+      anche con numbered: chi vuole numeri fissi non passa i contatori.
+      Il dizionario e' del programma, uno per ogni menu, per esempio
+      impostazioni["frequenze"]["principale"]: il programma lo legge
+      all'avvio, lo passa, e lo salva con le sue impostazioni; la prima volta
+      basta un dizionario vuoto. menu non scrive niente su disco, ma lo
+      aggiorna sul posto a ogni scelta vera: tutti i punteggi si moltiplicano
+      per 0,97 e la voce scelta riceve 1. Una voce abbandonata dimezza in
+      circa 23 scelte, una usata sempre si ferma intorno a 33, e quelle che
+      scendono sotto 0,05 escono dal dizionario: le voci rinominate o sparite
+      se ne vanno da sole dopo un centinaio di scelte, e il dizionario non
+      cresce senza fine. L'invecchiamento si misura a scelte, non a giorni,
+      cosi' una pausa lunga dall'app non rimescola il menu.
+      Le chiavi si salvano come testo, perche' il JSON le rende tali, e si
+      cercano come testo: la chiave 3 e "3" sono la stessa voce. I punteggi
+      sono arrotondati a tre decimali. Non contano Esc, Invio a vuoto,
+      show_only e il dizionario di una voce sola, che non chiede niente;
+      conta la scelta che arriva dalla sorgente delle scelte, quando e' una
+      chiave di d diversa da empty_enter.
     empty_enter: cio' che viene restituito quando si preme Invio senza aver digitato niente.
     Restituisce:
     La chiave scelta dal dizionario 'd', oppure None se l'utente annulla con Esc;
@@ -7750,7 +7806,15 @@ def menu(d=None, p="> ", ntf="", show=True, show_only=False, keyslist=True, page
         if len(candidate) == 1: return candidate[0]
         return None
     orig_keys = list(d.keys())
-    if ordered:
+    # I contatori dell'ordine per frequenza, dalla V5.4.0; anche vuoti, alla
+    # prima volta, ordinano come True.
+    contatori = ordered if isinstance(ordered, dict) else None
+    def scelta_fatta(chiave):
+        """Restituisce la chiave scelta, dopo averla contata."""
+        if contatori is not None:
+            _conta_la_scelta(contatori, chiave)
+        return chiave
+    if ordered or contatori is not None:
         # Senza distinguere maiuscole e minuscole, e a parita' la maiuscola
         # prima: fino alla V5.2.5 le chiavi con l'iniziale maiuscola venivano
         # tutte prima della a. Le chiavi che non sono testo, possibili con
@@ -7759,6 +7823,13 @@ def menu(d=None, p="> ", ntf="", show=True, show_only=False, keyslist=True, page
             orig_keys.sort(key=lambda k: (k.lower(), k))
         else:
             orig_keys.sort()
+        if contatori is not None:
+            # L'ordinamento di Python e' stabile: a parita' di punteggio resta
+            # l'ordine alfabetico appena dato.
+            punteggi = {}
+            for voce, valore in contatori.items():
+                punteggi[str(voce)] = punteggi.get(str(voce), 0.0) + _punteggio_di_frequenza(valore)
+            orig_keys.sort(key=lambda k: -punteggi.get(str(k), 0.0))
     # Le letture aperte di cio' che si e' digitato, dalla preferita: coppie
     # (testo, digitate), dove digitate dice quante lettere del testo le ha
     # digitate l'utente; le altre le ha messe il completamento, e servono a
@@ -7779,7 +7850,15 @@ def menu(d=None, p="> ", ntf="", show=True, show_only=False, keyslist=True, page
         # Le chiavi vere anche con numbered: i numeri servono solo a chi
         # digita.
         vere = [num_map.get(k, k) for k in orig_keys]
-        return _SORGENTE_DELLE_SCELTE("menu", [(k, d[k]) for k in vere], p, empty_enter)
+        scelta = _SORGENTE_DELLE_SCELTE("menu", [(k, d[k]) for k in vere], p, empty_enter)
+        # Conta soltanto una voce vera: non None, che e' Esc, non empty_enter,
+        # e una chiave di d. Una risposta che non si puo' cercare in d, come
+        # una lista, torna com'e' senza essere contata.
+        try:
+            vera = scelta is not None and scelta != empty_enter and scelta in d
+        except TypeError:
+            vera = False
+        return scelta_fatta(scelta) if vera else scelta
     if show:
         Mostra(orig_keys, pager, numbered, num_map)
         last_displayed = orig_keys[:]
@@ -7807,7 +7886,7 @@ def menu(d=None, p="> ", ntf="", show=True, show_only=False, keyslist=True, page
         if len(final_filtered) == 1 and len(display_input) > 0:
             final_choice = final_filtered[0]
             print()
-            return num_map.get(final_choice, final_choice)
+            return scelta_fatta(num_map.get(final_choice, final_choice))
         if show and show_on_filter and final_filtered != last_displayed:
             if a_capo_pendente: print()
             Mostra(final_filtered, pager, numbered, num_map)
@@ -7842,7 +7921,7 @@ def menu(d=None, p="> ", ntf="", show=True, show_only=False, keyslist=True, page
                     continue
                 scelta = scegli(testo)
                 if scelta is not None:
-                    return num_map.get(scelta, scelta)
+                    return scelta_fatta(num_map.get(scelta, scelta))
             # Prefisso ambiguo: nessuna parola, perche' menu non sa in che
             # lingua dirla. Azzerare l'ultimo elenco fa ripresentare i
             # candidati al giro dopo, quando show_on_filter e' vero.
