@@ -40174,5 +40174,122 @@
             30.0,
             26.0
         ]
+    },
+    "soundclay_ai_al_lavoro": {
+        "descrizione": "SoundClay, la domanda è partita e la AI pensa: onda triangolare morbida, re 5 e fa 5 che si alternano come un hmm, poi la 5 che resta sospeso, come una domanda; 330 ms.",
+        "usato_da": [
+            "soundclay"
+        ],
+        "score": [
+            [
+                "d5",
+                0.07,
+                -0.2,
+                -0.25
+            ],
+            [
+                "f5",
+                0.07,
+                0.0,
+                -0.25
+            ],
+            [
+                "d5",
+                0.07,
+                0.2,
+                -0.25
+            ],
+            [
+                "a5",
+                0.12,
+                0.0,
+                -0.2
+            ]
+        ],
+        "kind": 3,
+        "adsr": [
+            10.0,
+            0.0,
+            100.0,
+            40.0
+        ]
+    },
+    "soundclay_ai_ha_risposto": {
+        "descrizione": "SoundClay, la risposta della AI è arrivata e la sua finestra si apre: seno, mi 6, do 6 e sol 6, l'ultima più lunga, che si apre da destra a sinistra; 310 ms.",
+        "usato_da": [
+            "soundclay"
+        ],
+        "score": [
+            [
+                "e6",
+                0.06,
+                0.2,
+                -0.15
+            ],
+            [
+                "p",
+                0.02,
+                0.0,
+                0.0
+            ],
+            [
+                "c6",
+                0.06,
+                0.0,
+                -0.15
+            ],
+            [
+                "p",
+                0.02,
+                0.0,
+                0.0
+            ],
+            [
+                "g6",
+                0.15,
+                -0.2,
+                -0.1
+            ]
+        ],
+        "kind": 1,
+        "adsr": [
+            5.0,
+            0.0,
+            100.0,
+            50.0
+        ]
+    },
+    "soundclay_ai_configurata": {
+        "descrizione": "SoundClay, Configura AI salvata, con la chiave e il modello: seno, sol 4 e sol 5, un salto d'ottava fermo, come una serratura che si chiude; 180 ms.",
+        "usato_da": [
+            "soundclay"
+        ],
+        "score": [
+            [
+                "g4",
+                0.05,
+                0.0,
+                -0.1
+            ],
+            [
+                "p",
+                0.03,
+                0.0,
+                0.0
+            ],
+            [
+                "g5",
+                0.1,
+                0.0,
+                -0.1
+            ]
+        ],
+        "kind": 1,
+        "adsr": [
+            5.0,
+            0.0,
+            100.0,
+            30.0
+        ]
     }
 }
