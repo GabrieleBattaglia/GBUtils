@@ -1,5 +1,5 @@
 # P - Project Launcher & Git Manager
-# Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
+# Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.6, UltraCode)
 # Vive in GBUtils: ne mostra la versione, con la data del suo ultimo commit, e all'avvio si aggiorna da solo.
 import concurrent.futures
 import json
@@ -20,7 +20,7 @@ from GBUtils import cartella_applicazione, menu
 # Forza l'uso di Notepad come editor per Git
 os.environ['GIT_EDITOR'] = 'notepad'
 
-AUTORI = "Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)"
+AUTORI = "Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.6, UltraCode)"
 # La riga che precede ogni elenco delle app, nell'ordine dei campi di ciascuna voce
 INTESTAZIONE_MENU = "Nome, spiegazione, numero DL."
 BASE_DIRECTORY = "e:\\git\\mine"
@@ -630,9 +630,78 @@ def unique_commits(repo_path, branch):
                    f"--exclude={branch}", "--branches", "--remotes"], cwd=repo_path)
     return res.stdout.splitlines()
 
-def offer_gone_cleanup(repo_path, repo_name, current_branch):
+def cartella_del_ramo(repo_path, branch):
+    """Restituisce la cartella di lavoro aggiuntiva che tiene aperto il ramo, stringa vuota se non c'è.
+    Finché git la ricorda rifiuta di cancellare il ramo, anche se la cartella è sparita dal disco."""
+    res = run_cmd(["git", "worktree", "list", "--porcelain"], cwd=repo_path)
+    # Il primo blocco è la cartella principale del repository, che non si toglie
+    for block in res.stdout.strip().split("\n\n")[1:]:
+        lines = block.splitlines()
+        if f"branch refs/heads/{branch}" in lines:
+            return lines[0].removeprefix("worktree ")
+    return ""
+
+def ha_collegamenti(cartella):
+    """Vero se dentro la cartella ci sono giunzioni o collegamenti ad altre cartelle:
+    cancellandola, si rischierebbe di svuotare quelle a cui puntano."""
+    for root, dirs, _files in os.walk(cartella):
+        for d in dirs:
+            percorso = os.path.join(root, d)
+            if os.path.isjunction(percorso) or os.path.islink(percorso):
+                return True
+    return False
+
+def libera_ramo(repo_path, branch, registro):
+    """Toglie la cartella di lavoro che tiene aperto il ramo, se non c'è lavoro da perdere.
+    Restituisce vero quando il ramo si può cancellare."""
+    cartella = cartella_del_ramo(repo_path, branch)
+    if not cartella:
+        return True
+    if not os.path.exists(os.path.join(cartella, ".git")):
+        # La cartella non c'è più, o è stata svuotata: resta soltanto il ricordo che ne ha git
+        res = run_cmd(["git", "worktree", "prune"], cwd=repo_path)
+        registro.append(f"{branch} era aperto in {cartella}, che non c'è più.\n{res.stdout}{res.stderr}")
+        return True
+    print(f"{branch} è aperto in un'altra cartella di lavoro: {cartella}")
+    registro.append(f"{branch} è aperto in {cartella}\n")
+    status = run_cmd(["git", "status", "--porcelain", "--ignored"], cwd=cartella)
+    lines = status.stdout.splitlines()
+    ignored = [line for line in lines if line.startswith("!!")]
+    dirty = [line for line in lines if not line.startswith("!!")]
+    reason = ""
+    if status.returncode != 0:
+        reason = f"non riesco a leggerla, {error_cause(status.stdout + status.stderr)}"
+    elif dirty:
+        reason = f"contiene {len(dirty)} {'file' if len(dirty) == 1 else 'fra file e cartelle'} con lavoro mai salvato in git"
+    elif ha_collegamenti(cartella):
+        reason = "contiene collegamenti ad altre cartelle, che si svuoterebbero"
+    if reason:
+        Ac(["a2", .3, 0, .5], sync=True)
+        print(f"Non la tolgo: {reason}.")
+        for line in dirty[:5]:
+            print(f"  {line[3:]}")
+        if len(dirty) > 5:
+            print(f"  e altri {len(dirty) - 5}.")
+        registro.append(f"Non tolta: {reason}.\n" + "".join(f"  {line}\n" for line in dirty))
+        return False
+    extra = f", con {len(ignored)} {'elemento ignorato' if len(ignored) == 1 else 'elementi ignorati'} da git" if ignored else ""
+    if input(f"Tolgo dal disco quella cartella{extra}? (s/n): ").lower() != "s":
+        registro.append("Non tolta, per scelta.\n")
+        return False
+    res = run_cmd(["git", "worktree", "remove", cartella], cwd=repo_path)
+    registro.append(f"git worktree remove, esito {res.returncode}.\n{res.stdout}{res.stderr}")
+    if res.returncode != 0:
+        Ac(["a2", .3, 0, .5], sync=True)
+        print(f"Cartella non tolta del tutto, {error_cause(res.stdout + res.stderr)}.")
+    else:
+        print("Cartella tolta.")
+    # Se un file è occupato git lascia i resti sul disco, ma il ramo può essere già libero
+    return not cartella_del_ramo(repo_path, branch)
+
+def offer_gone_cleanup(repo_path, repo_name, current_branch, registro):
     """Propone di cancellare in locale i rami cancellati sul server; restituisce quelli rimasti.
-    Il ramo corrente non si può cancellare: ci pensa la conferma prima del push."""
+    Il ramo corrente non si può cancellare: ci pensa la conferma prima del push.
+    In registro, una lista, mette gli esiti per il log del push."""
     gone = gone_branches(repo_path)
     candidates = sorted(gone - {current_branch})
     if not candidates:
@@ -656,9 +725,15 @@ def offer_gone_cleanup(repo_path, repo_name, current_branch):
                 print(f"  e altri {n - 5}.")
         question = f"Cancello {'comunque ' if unique else ''}in locale il ramo {b}? (s/n): "
         if input(question).lower() != "s":
+            registro.append(f"Ramo {b}, cancellato sul server: lasciato in locale, per scelta.\n")
+            continue
+        if not libera_ramo(repo_path, b, registro):
+            print(f"Il ramo {b} resta.")
+            registro.append(f"Ramo {b}, cancellato sul server: resta in locale.\n")
             continue
         last = ref_hash(repo_path, f"refs/heads/{b}")[:7]
         res = run_cmd(["git", "branch", "-D", b], cwd=repo_path)
+        registro.append(f"git branch -D {b}, esito {res.returncode}.\n{res.stdout}{res.stderr}")
         if res.returncode == 0:
             gone.discard(b)
             print(f"Ramo {b} cancellato, era al commit {last}.")
@@ -698,7 +773,9 @@ def prepare_push_jobs(repo_paths, projects_db):
 
         # autoSetupRemote crea il collegamento al server quando il ramo non ce l'ha
         push_args = ["git", "-c", "push.autoSetupRemote=true", "push", "--porcelain", "--follow-tags"]
-        gone = offer_gone_cleanup(repo_path, repo_name, current_branch)
+        pulizia = []
+        gone = offer_gone_cleanup(repo_path, repo_name, current_branch, pulizia)
+        commit_log += "".join(pulizia)
         branches = [b.strip() for b in run_cmd(["git", "branch", "--format=%(refname:short)"], cwd=repo_path).stdout.splitlines() if b.strip()]
         # Senza una scelta esplicita il push riguarda il ramo corrente
         implicit = True
