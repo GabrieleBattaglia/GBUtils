@@ -504,8 +504,9 @@ def prova_aspetto(b):
 
 	with Sostituzioni((GBwx, "_negli_appunti", Sostituto(True)), (GBUtils, "programma_di_posta", Sostituto("Thunderbird"))):
 		d = dialogo("Thunderbird", casella=("&Includi i registri", lambda spuntata: {"spiegazione": "Coi registri."} if spuntata else {}), aspetto=aspetto)
-		tutti = [d.testo, d.casella, d.apri, d.passo_per_passo, d.ok, d.chiudi]
-		b.verifica("aspetto: area, casella e pulsanti nei colori del chiamante", all(c.GetForegroundColour() == rosso for c in tutti))
+		tutti = [d, d.pannello, d.testo, d.casella, d.apri, d.passo_per_passo, d.ok, d.chiudi]
+		b.verifica("aspetto: finestra, area, casella e pulsanti nei colori del chiamante",
+			all(c.GetForegroundColour() == rosso and any(c is vestito for vestito, _ in vestiti) for c in tutti))
 		b.verifica("aspetto: l'area col testo gia' scritto", vestiti[-1] == (d.testo, SPIEGAZIONE.replace("{programma}", "Thunderbird")))
 		b.verifica("aspetto: prima delle misure, coi caratteri grandi", d.testo.GetFont().GetPointSize() == 22 and d.apri.GetSize().height >= d.apri.GetBestSize().height)
 		d.casella.SetValue(True)

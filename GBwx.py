@@ -1,5 +1,5 @@
 """GBwx, le utilita' per le finestre wxPython, di Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.6, UltraCode).
-V1.4.0 di martedì 22 dicembre 2026.
+V1.4.1 di martedì 22 dicembre 2026.
 Nato con la issue 49 di Tornello: le finestre a misura fissa in pixel, con i
 caratteri di Windows al 150 per cento, lasciavano fuori dallo schermo campi e
 pulsanti, e lo stesso rimedio serviva a quattro applicazioni, Dadillo,
@@ -25,7 +25,8 @@ V317 di GBUtils e la issue 66, rende pubblica la grazia dell'Invio,
 grazia_invio, e porta GuardiaInvio, la stessa difesa dall'Invio tenuto giu'
 per i dialoghi che gestiscono i tasti da se', come quelli di Orologic. La
 1.4.0, con la V343 di GBUtils, porta l'aspetto di finestra_mail, per i
-programmi con i colori e i caratteri scelti dall'utente, come Tornello.
+programmi con i colori e i caratteri scelti dall'utente, come Tornello;
+dalla 1.4.1 vale anche per lo sfondo della finestra.
 Non fa parte di GBUtils.py perche' importa wx: PyInstaller lo porterebbe nei
 pacchetti di tutti i programmi da console che usano la libreria. Lo importano
 solo le applicazioni con le finestre.
@@ -356,10 +357,10 @@ def finestra_mail(genitore, titolo, destinatario, oggetto, corpo, spiegazione, p
 	    quella e la casella sparisce.
 	  aspetto: facoltativa, dalla 1.4.0, una funzione che riceve un controllo
 	    della finestra e gli da' carattere e colori, per i programmi che li
-	    fanno scegliere all'utente. La finestra la chiama con l'area di
-	    testo, ogni volta che ne cambia il contenuto, con la casella e con i
-	    pulsanti, prima di prendere le misure. Senza, restano i colori e i
-	    caratteri di Windows.
+	    fanno scegliere all'utente. La finestra la chiama con se stessa e il
+	    suo pannello, con l'area di testo, ogni volta che ne cambia il
+	    contenuto, con la casella e con i pulsanti, prima di prendere le
+	    misure. Senza, restano i colori e i caratteri di Windows.
 	Restituisce vero se la bozza si e' aperta o se l'utente ha percorso tutti
 	i passi, falso se ha chiuso prima. Solleva ValueError se passi e' vuota.
 	Dalla 1.1.1, per la revisione della tappa 14 di MESS: Invio sull'area
@@ -496,6 +497,8 @@ class _FinestraMail(wx.Dialog):
 		# di menu che apre la finestra non deve premere niente qui.
 		self.guardia = GuardiaInvio()
 		self.pannello = pannello_scorrevole(self)
+		self.aspetto(self)
+		self.aspetto(self.pannello)
 		sizer = wx.BoxSizer(wx.VERTICAL)
 		self.testo = self._area("")
 		sizer.Add(self.testo, 1, wx.EXPAND | wx.ALL, 8)
