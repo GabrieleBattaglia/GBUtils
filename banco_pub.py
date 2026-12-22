@@ -23,6 +23,8 @@ non si riproducono: per quelli resta la prova di Gabriele.
 Dalla 1.2.0 di GBwx, con la V239, anche la casella di finestra_mail: la
 mail che cambia con lei, il fuoco che resta, gli appunti di Apri e la
 casella che sparisce a scelta fatta.
+Dalla 1.4.0 di GBwx, con la V343, anche l'aspetto di finestra_mail: ogni
+controllo passa dalla funzione del chiamante, e l'area nuova di ogni passo.
 Si lancia con
   python banco_pub.py
 e stampa in fondo quante prove sono passate.
@@ -489,6 +491,33 @@ def prova_casella(b):
 		b.verifica("dopo il primo OK la casella sparisce", not d.casella.IsShown())
 		d.Destroy()
 
+def prova_aspetto(b):
+	"""Carattere e colori del chiamante (1.4.0): su ogni controllo, e
+	sull'area di testo a ogni contenuto nuovo."""
+	rosso = wx.Colour(200, 0, 0)
+	vestiti = []
+
+	def aspetto(controllo):
+		vestiti.append((controllo, controllo.GetValue() if isinstance(controllo, wx.TextCtrl) else controllo.GetLabel()))
+		controllo.SetForegroundColour(rosso)
+		controllo.SetFont(wx.Font(22, wx.FONTFAMILY_TELETYPE, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_NORMAL))
+
+	with Sostituzioni((GBwx, "_negli_appunti", Sostituto(True)), (GBUtils, "programma_di_posta", Sostituto("Thunderbird"))):
+		d = dialogo("Thunderbird", casella=("&Includi i registri", lambda spuntata: {"spiegazione": "Coi registri."} if spuntata else {}), aspetto=aspetto)
+		tutti = [d.testo, d.casella, d.apri, d.passo_per_passo, d.ok, d.chiudi]
+		b.verifica("aspetto: area, casella e pulsanti nei colori del chiamante", all(c.GetForegroundColour() == rosso for c in tutti))
+		b.verifica("aspetto: l'area col testo gia' scritto", vestiti[-1] == (d.testo, SPIEGAZIONE.replace("{programma}", "Thunderbird")))
+		b.verifica("aspetto: prima delle misure, coi caratteri grandi", d.testo.GetFont().GetPointSize() == 22 and d.apri.GetSize().height >= d.apri.GetBestSize().height)
+		d.casella.SetValue(True)
+		d._casella_cambiata()
+		b.verifica("aspetto: di nuovo quando la casella cambia il testo", vestiti[-1] == (d.testo, "Coi registri."))
+		premi(d.passo_per_passo)
+		b.verifica("aspetto: anche l'area nuova dei passi", d.testo.GetForegroundColour() == rosso and vestiti[-1][0] is d.testo)
+		d.Destroy()
+		d = dialogo("Thunderbird")
+		b.verifica("senza aspetto: i colori di Windows", d.testo.GetForegroundColour() != rosso)
+		d.Destroy()
+
 def prova_finestra_mail(b):
 	# ShowModal e' quello ereditato da wx.Dialog: alla fine si toglie la
 	# sostituzione, e non si rimette nella classe il metodo di sip, che li'
@@ -524,6 +553,7 @@ def main():
 	prova_righe(b)
 	prova_finestra(b)
 	prova_casella(b)
+	prova_aspetto(b)
 	prova_finestra_mail(b)
 	prova_tastiera(b)
 	prova_massimizzata(b)

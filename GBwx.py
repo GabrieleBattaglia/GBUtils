@@ -1,5 +1,5 @@
-"""GBwx, le utilita' per le finestre wxPython, di Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode).
-V1.3.0 di lunedì 30 novembre 2026.
+"""GBwx, le utilita' per le finestre wxPython, di Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.6, UltraCode).
+V1.4.0 di martedì 22 dicembre 2026.
 Nato con la issue 49 di Tornello: le finestre a misura fissa in pixel, con i
 caratteri di Windows al 150 per cento, lasciavano fuori dallo schermo campi e
 pulsanti, e lo stesso rimedio serviva a quattro applicazioni, Dadillo,
@@ -23,7 +23,9 @@ finestra_mail, per una scelta che cambia la mail, come i registri degli
 errori allegati alla richiesta d'aiuto di MeTeOra 2.4.0. La 1.3.0, con la
 V317 di GBUtils e la issue 66, rende pubblica la grazia dell'Invio,
 grazia_invio, e porta GuardiaInvio, la stessa difesa dall'Invio tenuto giu'
-per i dialoghi che gestiscono i tasti da se', come quelli di Orologic.
+per i dialoghi che gestiscono i tasti da se', come quelli di Orologic. La
+1.4.0, con la V343 di GBUtils, porta l'aspetto di finestra_mail, per i
+programmi con i colori e i caratteri scelti dall'utente, come Tornello.
 Non fa parte di GBUtils.py perche' importa wx: PyInstaller lo porterebbe nei
 pacchetti di tutti i programmi da console che usano la libreria. Lo importano
 solo le applicazioni con le finestre.
@@ -282,7 +284,7 @@ def _colloca(finestra, larghezza, altezza, area):
 
 
 def finestra_mail(genitore, titolo, destinatario, oggetto, corpo, spiegazione, passi, pulsanti, senza_posta="", misura=(560, 420),
-		massimizzata=True, casella=None):
+		massimizzata=True, casella=None, aspetto=None):
 	"""La finestra che prepara una mail, per esempio per le voci Entra al PUB
 	e Chiedi aiuto al PUB, con le scelte di Gabriele del 23 ottobre 2026: si
 	apre sempre, anche quando il programma di posta c'e', perche' il nuovo
@@ -352,6 +354,12 @@ def finestra_mail(genitore, titolo, destinatario, oggetto, corpo, spiegazione, p
 	    casella c'e' solo nella prima schermata: quella della spiegazione, e il
 	    primo passo; dopo Apri riuscito, o dopo il primo OK, la scelta resta
 	    quella e la casella sparisce.
+	  aspetto: facoltativa, dalla 1.4.0, una funzione che riceve un controllo
+	    della finestra e gli da' carattere e colori, per i programmi che li
+	    fanno scegliere all'utente. La finestra la chiama con l'area di
+	    testo, ogni volta che ne cambia il contenuto, con la casella e con i
+	    pulsanti, prima di prendere le misure. Senza, restano i colori e i
+	    caratteri di Windows.
 	Restituisce vero se la bozza si e' aperta o se l'utente ha percorso tutti
 	i passi, falso se ha chiuso prima. Solleva ValueError se passi e' vuota.
 	Dalla 1.1.1, per la revisione della tappa 14 di MESS: Invio sull'area
@@ -359,7 +367,7 @@ def finestra_mail(genitore, titolo, destinatario, oggetto, corpo, spiegazione, p
 	massimizzata. Fino alla 1.1.0 Invio sull'area non faceva niente.
 	"""
 	finestra = _FinestraMail(genitore, titolo, (destinatario, oggetto, corpo), spiegazione, passi, pulsanti, senza_posta, misura, massimizzata,
-		casella)
+		casella, aspetto)
 	try:
 		finestra.ShowModal()
 		return finestra.riuscita
@@ -466,7 +474,7 @@ class GuardiaInvio:
 class _FinestraMail(wx.Dialog):
 	"""Il dialogo di finestra_mail, che ne spiega il comportamento."""
 
-	def __init__(self, genitore, titolo, mail, spiegazione, passi, pulsanti, senza_posta, misura, massimizzata=True, casella=None):
+	def __init__(self, genitore, titolo, mail, spiegazione, passi, pulsanti, senza_posta, misura, massimizzata=True, casella=None, aspetto=None):
 		from GBUtils import programma_di_posta
 		if not passi:
 			raise ValueError("finestra_mail: serve almeno un passo")
@@ -482,6 +490,8 @@ class _FinestraMail(wx.Dialog):
 		self.riuscita = False
 		self.passo = None
 		self.annulla = pulsanti["annulla"]
+		# Carattere e colori del chiamante, o quelli di Windows (1.4.0).
+		self.aspetto = aspetto or (lambda controllo: None)
 		# La grazia conta anche dall'apertura: un Invio tenuto giu' sulla voce
 		# di menu che apre la finestra non deve premere niente qui.
 		self.guardia = GuardiaInvio()
@@ -496,6 +506,7 @@ class _FinestraMail(wx.Dialog):
 			self.casella = wx.CheckBox(self.pannello, label=etichetta)
 			self.casella.SetValue(bool(partenza and partenza[0]))
 			self.casella.Bind(wx.EVT_CHECKBOX, self._casella_cambiata)
+			self.aspetto(self.casella)
 			sizer.Add(self.casella, 0, wx.LEFT | wx.RIGHT, 8)
 			self._applica_la_casella()
 		riga = wx.BoxSizer(wx.HORIZONTAL)
@@ -504,6 +515,7 @@ class _FinestraMail(wx.Dialog):
 		self.ok = wx.Button(self.pannello, label=pulsanti["ok"])
 		self.chiudi = wx.Button(self.pannello, wx.ID_CANCEL, pulsanti["chiudi"])
 		for pulsante in (self.apri, self.passo_per_passo, self.ok, self.chiudi):
+			self.aspetto(pulsante)
 			riga.Add(pulsante, 0, wx.ALL, 4)
 		sizer.Add(riga, 0, wx.ALIGN_RIGHT | wx.ALL, 4)
 		self.pannello.SetSizer(sizer)
@@ -515,6 +527,7 @@ class _FinestraMail(wx.Dialog):
 			self.ok.Hide()
 			self.apri.SetDefault()
 			self.testo.SetValue(self.spiegazione.replace("{programma}", programma))
+			self.aspetto(self.testo)
 		else:
 			self._inizia_passi(senza_posta)
 		adatta_finestra(self, self.pannello, misura)
@@ -527,6 +540,7 @@ class _FinestraMail(wx.Dialog):
 	def _area(self, contenuto):
 		area = wx.TextCtrl(self.pannello, value=contenuto, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
 		area.Bind(wx.EVT_KEY_DOWN, self._tasto)
+		self.aspetto(area)
 		return area
 
 	def _tasto(self, evento):
@@ -601,6 +615,7 @@ class _FinestraMail(wx.Dialog):
 			if da_copiare:
 				_negli_appunti(da_copiare)
 			self.testo.ChangeValue(testo)
+		self.aspetto(self.testo)
 
 	def _togli_la_casella(self):
 		"""La scelta e' fatta: la casella sparisce."""
