@@ -40291,5 +40291,140 @@
             100.0,
             30.0
         ]
+    },
+    "orologic_squadra_ingresso": {
+        "descrizione": "Orologic, Orolichess: sei entrato in una squadra di Lichess. Onda triangolare, due voci che ti chiamano, un fa 5 da sinistra e un la 5 da destra di 60 ms, e il do 6 che le unisce al centro, 150 ms: l'accordo del gruppo che ti accoglie. 290 ms. Il suo contrario è orologic_squadra_uscita.",
+        "usato_da": [
+            "orologic"
+        ],
+        "score": [
+            [
+                "f5",
+                0.06,
+                -0.7,
+                0.0
+            ],
+            [
+                "p",
+                0.01,
+                0,
+                0.0
+            ],
+            [
+                "a5",
+                0.06,
+                0.7,
+                0.0
+            ],
+            [
+                "p",
+                0.01,
+                0,
+                0.0
+            ],
+            [
+                "c6",
+                0.15,
+                0,
+                0.05
+            ]
+        ],
+        "kind": 3,
+        "adsr": [
+            5,
+            15,
+            75,
+            30
+        ]
+    },
+    "orologic_squadra_richiesta": {
+        "descrizione": "Orologic, Orolichess: la richiesta di entrare in una squadra chiusa è partita, e aspetta chi la guida. Sinusoide, due colpi alla porta, sol 4 di 40 ms, e dopo una pausa una domanda che sale dal mi 5 al si 5 in 130 ms e resta in sospeso. 330 ms.",
+        "usato_da": [
+            "orologic"
+        ],
+        "score": [
+            [
+                "g4",
+                0.04,
+                0,
+                0.1
+            ],
+            [
+                "p",
+                0.05,
+                0,
+                0.0
+            ],
+            [
+                "g4",
+                0.04,
+                0,
+                0.1
+            ],
+            [
+                "p",
+                0.07,
+                0,
+                0.0
+            ],
+            [
+                "e5.b5",
+                0.13,
+                0,
+                0.0
+            ]
+        ],
+        "kind": 1,
+        "adsr": [
+            3,
+            20,
+            60,
+            30
+        ]
+    },
+    "orologic_squadra_uscita": {
+        "descrizione": "Orologic, Orolichess: hai lasciato una squadra di Lichess, o cancellato la richiesta d'ingresso. Onda triangolare, il contrario di orologic_squadra_ingresso: il do 6 al centro, poi il la 5 a destra e il fa 5 a sinistra, sempre più piano, come chi saluta e si allontana. 290 ms.",
+        "usato_da": [
+            "orologic"
+        ],
+        "score": [
+            [
+                "c6",
+                0.06,
+                0,
+                0.05
+            ],
+            [
+                "p",
+                0.01,
+                0,
+                0.0
+            ],
+            [
+                "a5",
+                0.06,
+                0.7,
+                -0.05
+            ],
+            [
+                "p",
+                0.01,
+                0,
+                0.0
+            ],
+            [
+                "f5.d5",
+                0.15,
+                -0.7,
+                -0.12
+            ]
+        ],
+        "kind": 3,
+        "adsr": [
+            5,
+            15,
+            75,
+            30
+        ]
     }
 }
