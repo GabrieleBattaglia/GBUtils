@@ -40426,5 +40426,47 @@
             75,
             30
         ]
+    },
+    "soundclay_modulazione_a_zero": {
+        "descrizione": "SoundClay, la rotella di modulazione della tastiera virtuale arriva a zero: un bip basso e molto morbido di seno, la 3, a campana, senza scatto; 90 ms. Fa coppia con soundclay_modulazione_al_massimo.",
+        "usato_da": [
+            "soundclay"
+        ],
+        "score": [
+            [
+                "a3",
+                0.09,
+                0.0,
+                0.05
+            ]
+        ],
+        "kind": 1,
+        "adsr": [
+            35.0,
+            0.0,
+            100.0,
+            60.0
+        ]
+    },
+    "soundclay_modulazione_al_massimo": {
+        "descrizione": "SoundClay, la rotella di modulazione della tastiera virtuale arriva al massimo: un bip alto, breve e molto morbido di seno, mi 6, a campana, senza scatto; 60 ms. Fa coppia con soundclay_modulazione_a_zero.",
+        "usato_da": [
+            "soundclay"
+        ],
+        "score": [
+            [
+                "e6",
+                0.06,
+                0.0,
+                -0.3
+            ]
+        ],
+        "kind": 1,
+        "adsr": [
+            35.0,
+            0.0,
+            100.0,
+            60.0
+        ]
     }
 }
