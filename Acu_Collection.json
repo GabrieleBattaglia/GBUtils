@@ -40468,5 +40468,116 @@
             100.0,
             60.0
         ]
+    },
+    "orologic_svizzero_ultima_partita": {
+        "descrizione": "Orologic, attesa di uno svizzero di Lichess: nel turno resta una partita sola. Sinusoide, due ticchettii d'orologio, mi 6 di 25 ms a sinistra e a destra, e un si 5 di 160 ms al centro che resta: l'ultimo orologio che corre. 430 ms.",
+        "usato_da": [
+            "orologic"
+        ],
+        "score": [
+            [
+                "e6",
+                0.025,
+                -0.5,
+                0.0
+            ],
+            [
+                "p",
+                0.11,
+                0,
+                0.0
+            ],
+            [
+                "e6",
+                0.025,
+                0.5,
+                0.0
+            ],
+            [
+                "p",
+                0.11,
+                0,
+                0.0
+            ],
+            [
+                "b5",
+                0.16,
+                0,
+                0.0
+            ]
+        ],
+        "kind": 1,
+        "adsr": [
+            3,
+            15,
+            70,
+            30
+        ]
+    },
+    "orologic_svizzero_fine_turno": {
+        "descrizione": "Orologic, attesa di uno svizzero di Lichess: il turno è finito, e fra poco comincia il prossimo. Onda triangolare, un re 5 che scivola giù al la 4 da sinistra al centro, 120 ms, e poi un la 5 a destra di 170 ms: una pagina che si gira. 330 ms.",
+        "usato_da": [
+            "orologic"
+        ],
+        "score": [
+            [
+                "d5.a4",
+                0.12,
+                "-0.6.0",
+                0.0
+            ],
+            [
+                "p",
+                0.04,
+                0,
+                0.0
+            ],
+            [
+                "a5",
+                0.17,
+                0.6,
+                0.0
+            ]
+        ],
+        "kind": 3,
+        "adsr": [
+            4,
+            15,
+            75,
+            30
+        ]
+    },
+    "orologic_svizzero_riposo": {
+        "descrizione": "Orologic, attesa di uno svizzero di Lichess: in questo turno riposi, e prendi un punto. Sinusoide, un sospiro che scende dal sol 4 al do 4 in 280 ms, e dopo un attimo un mi 4 piano di 130 ms: ci si mette comodi. 450 ms.",
+        "usato_da": [
+            "orologic"
+        ],
+        "score": [
+            [
+                "g4.c4",
+                0.28,
+                0,
+                0.0
+            ],
+            [
+                "p",
+                0.04,
+                0,
+                0.0
+            ],
+            [
+                "e4",
+                0.13,
+                0,
+                -0.1
+            ]
+        ],
+        "kind": 1,
+        "adsr": [
+            15,
+            15,
+            70,
+            45
+        ]
     }
 }
