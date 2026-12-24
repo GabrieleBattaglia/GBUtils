@@ -40579,5 +40579,128 @@
             70,
             45
         ]
+    },
+    "orologic_svizzero_creato": {
+        "descrizione": "Orologic, Orolichess: hai creato un torneo svizzero per la tua squadra. Onda triangolare, un accordo di re che si costruisce da sinistra a destra, re 4, la 4 e re 5 di 50 ms, e dopo un attimo un fa diesis 5 di 180 ms al centro: la sala che si apre. 360 ms. Il suo contrario è orologic_svizzero_chiuso.",
+        "usato_da": [
+            "orologic"
+        ],
+        "score": [
+            [
+                "d4",
+                0.05,
+                -0.6,
+                0.0
+            ],
+            [
+                "a4",
+                0.05,
+                0,
+                0.0
+            ],
+            [
+                "d5",
+                0.05,
+                0.6,
+                0.0
+            ],
+            [
+                "p",
+                0.03,
+                0,
+                0.0
+            ],
+            [
+                "f#5",
+                0.18,
+                0,
+                0.0
+            ]
+        ],
+        "kind": 3,
+        "adsr": [
+            4,
+            15,
+            75,
+            30
+        ]
+    },
+    "orologic_svizzero_modificato": {
+        "descrizione": "Orologic, Orolichess: hai cambiato i dati di un torneo svizzero. Sinusoide, una vite che si regola, la 5 a sinistra e sol diesis 5 a destra di 60 ms, e di nuovo la 5 al centro di 140 ms: tutto torna a posto. 260 ms.",
+        "usato_da": [
+            "orologic"
+        ],
+        "score": [
+            [
+                "a5",
+                0.06,
+                -0.4,
+                0.0
+            ],
+            [
+                "g#5",
+                0.06,
+                0.4,
+                0.0
+            ],
+            [
+                "a5",
+                0.14,
+                0,
+                0.0
+            ]
+        ],
+        "kind": 1,
+        "adsr": [
+            4,
+            15,
+            75,
+            30
+        ]
+    },
+    "orologic_svizzero_chiuso": {
+        "descrizione": "Orologic, Orolichess: hai chiuso un torneo svizzero. Onda triangolare, il contrario di orologic_svizzero_creato: fa diesis 5 al centro, re 5 a destra e la 4 al centro di 50 ms, e dopo un attimo un re 4 di 200 ms a sinistra, più piano: si spengono le luci. 380 ms.",
+        "usato_da": [
+            "orologic"
+        ],
+        "score": [
+            [
+                "f#5",
+                0.05,
+                0,
+                0.0
+            ],
+            [
+                "d5",
+                0.05,
+                0.6,
+                0.0
+            ],
+            [
+                "a4",
+                0.05,
+                0,
+                0.0
+            ],
+            [
+                "p",
+                0.03,
+                0,
+                0.0
+            ],
+            [
+                "d4",
+                0.2,
+                -0.6,
+                -0.1
+            ]
+        ],
+        "kind": 3,
+        "adsr": [
+            4,
+            15,
+            75,
+            40
+        ]
     }
 }
