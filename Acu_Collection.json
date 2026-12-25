@@ -2261,6 +2261,9 @@
     },
     "menu_tripletta_su_10": {
         "descrizione": "Tripletta menu direzione up variante 10",
+        "usato_da": [
+            "tornello"
+        ],
         "score": [
             [
                 "c4",
@@ -4037,6 +4040,9 @@
     },
     "star_trek_call": {
         "descrizione": "Richiama l'attenzione dell'utente, uno squillo, una comunicazione che vuole essere stabilita, una importante notifica in attesa di essere letta",
+        "usato_da": [
+            "tornello"
+        ],
         "score": [
             [
                 "c#6",
