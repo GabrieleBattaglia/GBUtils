@@ -6873,6 +6873,7 @@
             "gabryscola",
             "mess",
             "meteora",
+            "orologic",
             "soundclay"
         ],
         "score": [
@@ -13501,7 +13502,8 @@
     "meteora_ramo_chiuso": {
         "descrizione": "MeTeOra, un ramo della plancia si chiude con la freccia sinistra: lo specchio di carta_pescata, che e' il ramo che si apre. Lo stesso fruscio breve, ma di rumore marrone, piu' scuro, e con la banda che scende invece di salire. Va bene per ogni chiusura, ritiro o raccolta.",
         "usato_da": [
-            "meteora"
+            "meteora",
+            "orologic"
         ],
         "score": [
             [
