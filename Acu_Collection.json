@@ -4886,7 +4886,6 @@
     "tornello_aggiunta_giocatore": {
         "descrizione": "Suono per aggiunta giocatore (due note ascendenti rapide)",
         "usato_da": [
-            "soundclay",
             "tornello"
         ],
         "score": [
@@ -36785,8 +36784,7 @@
     "due_cadute_di_quinta": {
         "descrizione": "Seno, due cadute di una quinta, da re 6 a sol 5 e da sol 5 a do 5; 200 ms. Va bene per ogni cosa che si cancella o si perde.",
         "usato_da": [
-            "orologic",
-            "soundclay"
+            "orologic"
         ],
         "score": [
             [
@@ -40709,6 +40707,96 @@
             15,
             75,
             40
+        ]
+    },
+    "soundclay_cavo_staccato": {
+        "descrizione": "controllo_ok rovesciato: una breve scivolata dal la 7 al si 6, un fa 4 che cresce e un do 4 di triangolare; 140 ms. Va bene per ogni cosa che si stacca o si toglie, accanto a controllo_ok che la aggancia.",
+        "usato_da": [
+            "soundclay"
+        ],
+        "score": [
+            [
+                "a7.b6",
+                0.02,
+                0.0,
+                0.0
+            ],
+            [
+                "p.f4",
+                0.06,
+                0.0,
+                0.0
+            ],
+            [
+                "c4",
+                0.06,
+                0.0,
+                0.0
+            ]
+        ],
+        "kind": 3,
+        "adsr": [
+            1.0,
+            0.0,
+            100.0,
+            1.0
+        ]
+    },
+    "soundclay_cavo_sostituito": {
+        "descrizione": "Prima soundclay_cavo_staccato e poi controllo_ok, separati da 50 ms: una cosa che si stacca da un posto e si aggancia a un altro; 330 ms.",
+        "usato_da": [
+            "soundclay"
+        ],
+        "score": [
+            [
+                "a7.b6",
+                0.02,
+                0.0,
+                0.0
+            ],
+            [
+                "p.f4",
+                0.06,
+                0.0,
+                0.0
+            ],
+            [
+                "c4",
+                0.06,
+                0.0,
+                0.0
+            ],
+            [
+                "p",
+                0.05,
+                0.0,
+                0.0
+            ],
+            [
+                "c4",
+                0.06,
+                0.0,
+                0.0
+            ],
+            [
+                "f4.p",
+                0.06,
+                0.0,
+                0.0
+            ],
+            [
+                "b6.a7",
+                0.02,
+                0.0,
+                0.0
+            ]
+        ],
+        "kind": 3,
+        "adsr": [
+            1.0,
+            0.0,
+            100.0,
+            1.0
         ]
     }
 }
