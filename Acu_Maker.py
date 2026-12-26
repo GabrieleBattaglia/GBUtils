@@ -9,7 +9,11 @@ import textwrap
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from GBUtils import (
     Acusticator,
+    _e_numerata,
     _firme_di,
+    _id_di,
+    _metti_id,
+    _nome_dell_id,
     dgt,
     frequenza_nota,
     key,
@@ -21,10 +25,10 @@ from GBUtils import (
     scomponi_nota,
 )
 
-VERSION = "1.14.2" # Le righe vuote dalla quarta revisione del 14 novembre 2026
+VERSION = "1.15.0" # Gli id dei preset
 APP_NAME = "Acu_Maker"
-APP_AUTHOR = "Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)"
-RELEASE_DATE = "14 novembre 2026"
+APP_AUTHOR = "Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.6, modalità auto)"
+RELEASE_DATE = "26 dicembre 2026"
 DB_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Acu_Collection.json")
 DEFAULT_VOL = 0.5
 
@@ -506,8 +510,23 @@ class Collezione:
 			self.scrivi(lambda dati: dati.update(copia(ESEMPIO)) if not dati else False)
 		if not self.leggi():
 			return False
+		self.metti_id()
 		self.togli_doppioni()
 		return True
+
+	def metti_id(self):
+		"""Da' l'id ai preset della collezione condivisa che non ce l'hanno, o
+		che ne hanno uno doppio: succede quando il file l'ha scritto qualcuno
+		senza passare da Acusticator, per esempio git unendo due rami. Scrive
+		solo se serve. Dalla 1.15.0."""
+		if not _e_numerata(self.percorso):
+			return
+		messi = []
+		def cambia(dati):
+			messi.append(_metti_id(dati))
+			return bool(messi[0])
+		if self.scrivi(cambia) and messi[0]:
+			print(f"Preset che hanno ricevuto un id: {messi[0]}.")
 
 	def togli_doppioni(self):
 		"""Toglie i doppioni dal disco di adesso, e scrive solo se ne ha tolti."""
@@ -816,7 +835,7 @@ def in_ordine(nomi):
 
 
 AIUTO_PLAYER = ("Destra e Sinistra scorrono i preset, Inizio e Fine vanno al primo e all'ultimo, Spazio riascolta, "
-				"n chiede il numero, / il nome, Invio li suona in sequenza finche' non premi un tasto, "
+				"n chiede il numero, / il nome o l'ID come #342, Invio li suona in sequenza finche' non premi un tasto, "
 				"c lo carica nell'editor, k zittisce, ? ripete i tasti, Esc torna al menu.")
 
 
@@ -839,7 +858,7 @@ def player(coll):
 	indice = 0
 	suona_nel_player(coll, nomi[indice])
 	while True:
-		tasto = key(f"\r{indice + 1} {nomi[indice]}\r")
+		tasto = key(f"\r{indice + 1} {con_id(nomi[indice], coll.dati[nomi[indice]])}\r")
 		nuovo = indice
 		if tasto in ("right", "down"):
 			nuovo = min(len(nomi) - 1, indice + 1)
@@ -867,9 +886,14 @@ def player(coll):
 			nuovo = numero - 1
 		elif tasto == "/":
 			print()
-			trovato = cerca_nome(nomi, input("Nome o parte del nome: "))
+			scritto = input("Nome, parte del nome o #ID: ").strip()
+			if scritto.startswith("#") and scritto[1:].isdecimal():
+				nome = _nome_dell_id(coll.dati, int(scritto[1:]))
+				trovato = nomi.index(nome) if nome in nomi else None
+			else:
+				trovato = cerca_nome(nomi, scritto)
 			if trovato is None:
-				print("Nessun preset con quel nome.")
+				print("Nessun preset con quell'ID." if scritto.startswith("#") else "Nessun preset con quel nome.")
 				continue
 			nuovo = trovato
 		elif tasto == "\r":
@@ -922,7 +946,7 @@ def sequenza(coll, nomi, indice):
 	un tasto o la collezione finisce. Restituisce l'indice a cui si e' fermata."""
 	while True:
 		suona_nel_player(coll, nomi[indice])
-		tasto = key(f"\r{indice + 1} {nomi[indice]}\r", attesa=durata_preset(coll.dati[nomi[indice]]) + 0.4, alla_scadenza=None)
+		tasto = key(f"\r{indice + 1} {con_id(nomi[indice], coll.dati[nomi[indice]])}\r", attesa=durata_preset(coll.dati[nomi[indice]]) + 0.4, alla_scadenza=None)
 		if tasto is not None:
 			Acusticator.stop()
 			print()
@@ -1036,10 +1060,19 @@ def app_che_usano(db, nome):
 	return sorted(sue)
 
 
+def con_id(nome, preset):
+	"""Il nome di un preset seguito dal suo id, per dirlo a Gabriele; soltanto
+	il nome se l'id non c'e', come nelle collezioni dei progetti."""
+	numero = _id_di(preset)
+	return f"{nome}, ID {numero}" if numero else nome
+
+
 def descrizione_mostrata(preset):
 	"""La descrizione come la legge Gabriele: il testo, e in coda le firme
-	ricomposte, "Usato da: meteora, mess.", come stavano prima nel file."""
-	testo = str(preset.get("descrizione", ""))
+	ricomposte, "Usato da: meteora, mess.", come stavano prima nel file.
+	Dalla 1.15.0 comincia con l'id, "ID 342.", quando c'e'."""
+	numero = _id_di(preset)
+	testo = " ".join(p for p in (f"ID {numero}." if numero else "", str(preset.get("descrizione", ""))) if p)
 	firme = _firme_di(preset)
 	if not firme:
 		return testo
@@ -1049,7 +1082,9 @@ def descrizione_mostrata(preset):
 def cerca(db, query):
 	"""I preset che corrispondono alla ricerca, con la descrizione mostrata.
 
-	Ogni parola deve comparire nel nome, nella descrizione o fra le firme.
+	Ogni parola deve comparire nel nome, nella descrizione o fra le firme,
+	oppure essere l'id del preset. Una parola che comincia con il cancelletto,
+	come #342, vuole soltanto quell'id: dalla 1.15.0.
 	Una parola che comincia con la chiocciola, come @mess, vuole invece
 	quell'app esatta fra le firme: dalla 1.13.0, perche' cercando mess si
 	trovava anche messo (issue 60)."""
@@ -1058,7 +1093,14 @@ def cerca(db, query):
 	for nome, preset in sorted(db.items()):
 		firme = app_che_usano(db, nome)
 		testo = f"{nome} {preset.get('descrizione', '')} {' '.join(firme)}".lower()
-		if all(p[1:] in firme if p.startswith("@") else p in testo for p in parole):
+		numero = str(_id_di(preset) or "")
+		def risponde(parola, firme=firme, testo=testo, numero=numero):
+			if parola.startswith("@"):
+				return parola[1:] in firme
+			if parola.startswith("#") and parola[1:].isdecimal():
+				return parola[1:] == numero
+			return parola == numero or parola in testo
+		if all(risponde(p) for p in parole):
 			risultati[nome] = descrizione_mostrata(preset)
 	return risultati
 
@@ -2215,10 +2257,12 @@ def salva_preset(coll, preset_name, state, nuovo):
 		# Un preset nuovo non lo usa ancora nessuna app: le firme non si
 		# copiano. Fino alla 1.12.0 Salva come portava con se' la firma.
 		da_salvare = copia(state.preset)
-		da_salvare.pop("usato_da", None)
+		# E nemmeno l'id, che resta all'originale: il nuovo riceve il suo.
+		for campo in ("usato_da", "id", "ultimo_id"):
+			da_salvare.pop(campo, None)
 		usato = coll.salva_nuovo(new_name, da_salvare)
 		if usato:
-			print(f"Salvato come preset: '{usato}'.")
+			print(f"Salvato come preset: '{con_id(usato, coll.dati.get(usato))}'.")
 			return None
 		print("Preset non salvato.")
 		return torna_se_non_scritto(False)
@@ -2444,7 +2488,7 @@ def sessione(coll):
             continue
 
         if scelta == "/":
-            query = input("\nInserisci parole chiave da cercare (spazio per separare, @app per un'app esatta): ").strip().lower()
+            query = input("\nInserisci parole chiave da cercare (spazio per separare, @app per un'app esatta, #342 per un ID): ").strip().lower()
             if not query:
                 continue
             risultati = cerca(db, query)
@@ -2477,7 +2521,7 @@ def menu_del_preset(coll, nome):
 	torna all'elenco dei preset. Fino alla 1.13.18 ogni azione tornava
 	all'elenco, e chi guardava le firme per poi modificare il preset doveva
 	cercarlo di nuovo (collaudo di Gabriele del 14 novembre 2026)."""
-	print(f"Hai selezionato: '{nome}'")
+	print(f"Hai selezionato: '{con_id(nome, coll.dati.get(nome))}'")
 	while True:
 		app = app_che_usano(coll.dati, nome) if nome in coll.dati else []
 		if app:

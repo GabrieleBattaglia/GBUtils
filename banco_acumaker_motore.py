@@ -425,7 +425,7 @@ con_ritorno = re.findall(r'(?:input|dgt)\(f?"[^"\n]*\\r"', sorgente)
 prova("nessuna richiesta di una riga finisce con un ritorno carrello", con_ritorno == [], con_ritorno)
 prompt = ['"Lo sovrascrivo? (s/n): "', '"Lo rinomino lo stesso? (s/n): "', 'f"Nome nuovo per {nome}: "',
 		  'non esiste. La creo? (s/n): "', 'f"Nome breve [{preset_name}]: "', 'f"Descrizione [{desc}]: "',
-		  '"Volume d\'ascolto: "', '"Posizione: "', '"Nome o parte del nome: "', 'f"Numero, da 1 a {len(nomi)}: "',
+		  '"Volume d\'ascolto: "', '"Posizione: "', '"Nome, parte del nome o #ID: "', 'f"Numero, da 1 a {len(nomi)}: "',
 		  '"App che lo usa, Invio per tornare: "', '"Nome nuovo dell\'app: "', '"Descrizione nuova, Invio la lascia: "',
 		  '"Percorso della collezione, Invio per quella condivisa: "']
 mancano = [p for p in prompt if p not in sorgente]

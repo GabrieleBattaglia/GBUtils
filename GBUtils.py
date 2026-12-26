@@ -3,10 +3,10 @@
 	Data concepimento: lunedì 3 febbraio 2020.
 	Raccoglitore di utilità per i miei programmi.
 	Spostamento su github in data 27/6/2024. Da usare come submodule per gli altri progetti.
-	V352 di sabato 26 dicembre 2026
+	V353 di sabato 26 dicembre 2026
 Indice delle utilità del pacchetto: nome, versione, data, autori. Che cosa fa ognuna, e come si chiama, sta nella sua docstring.
 	accorcia V1.0.0 di lunedì 14 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, modalità auto)
-	Acusticator V8.10.0 di mercoledì 9 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
+	Acusticator V8.11.0 di sabato 26 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.6, modalità auto)
 	apri_mail V1.0.0 di venerdì 23 ottobre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
 	cestino_disponibile V1.0.0 di sabato 21 novembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, modalità auto)
 	cartella_applicazione V1.0.0 di sabato 12 settembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5, UltraCode)
@@ -69,7 +69,7 @@ import os
 # GBUtils. La variabile passa anche ai processi figli.
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
-VERSION = "352"
+VERSION = "353"
 # Il contesto SSL condiviso da tutte le connessioni sicure: si costruisce alla
 # prima richiesta, perche' caricare gli archivi dei certificati costa.
 _CONTESTO_SSL = None
@@ -5831,6 +5831,75 @@ def _metti_firme(preset, firme):
 		preset["usato_da"] = list(firme)
 		preset.update(voci)
 
+# Gli id dei preset, dalla V8.11.0: un intero progressivo, il primo campo di
+# ogni preset della collezione condivisa. Nasce col preset, lo segue anche
+# quando cambia nome e non si riusa. Li assegna aggiorna, da dove passano
+# tutte le scritture. Le collezioni dei progetti non li hanno: cosi' un id
+# indica un suono solo in tutto il parco software.
+def _e_un_id(valore):
+	"""Vero se valore e' un intero, cioe' un id e non il nome di un preset."""
+	return isinstance(valore, int) and not isinstance(valore, bool)
+
+def _id_di(preset):
+	"""L'id di un preset, o None se non ce l'ha o non e' un intero da 1 in su."""
+	valore = preset.get("id") if isinstance(preset, dict) else None
+	return valore if _e_un_id(valore) and valore > 0 else None
+
+def _e_numerata(percorso):
+	"""Vero se la collezione ha gli id: soltanto quella condivisa, o una sua
+	copia, che si riconoscono dal nome del file."""
+	return os.path.basename(percorso).lower() == _Acusticator.NOME_COLLEZIONE.lower()
+
+def _nome_dell_id(dati, numero):
+	"""Il nome del preset con quell'id, o None."""
+	return next((n for n, v in dati.items() if _id_di(v) == numero), None)
+
+def _foto_id(dati):
+	"""Gli id di adesso, per nome, e il piu' alto mai assegnato."""
+	numeri = {n: _id_di(v) for n, v in dati.items() if _id_di(v)}
+	ritirati = [v["ultimo_id"] for v in dati.values() if isinstance(v, dict) and _e_un_id(v.get("ultimo_id"))]
+	return numeri, max([0, *numeri.values(), *ritirati])
+
+def _metti_id(dati, foto=None):
+	"""Mette a posto gli id di una collezione, e restituisce quanti preset ne
+	hanno ricevuto uno nuovo o ritrovato il proprio.
+
+	foto e' il risultato di _foto_id prima dei cambiamenti: chi c'era gia'
+	tiene il suo id, anche se il preset e' stato riscritto da capo senza, o se
+	una copia se l'e' portato dietro. Chi non ce l'ha riceve il successivo al
+	piu' alto mai assegnato. Quando il preset con l'id piu' alto si elimina,
+	quel numero va ricordato: lo tiene il campo ultimo_id del preset con l'id
+	piu' alto fra i rimasti, e sparisce quando nasce un id maggiore. Sta li' e
+	non in testa al file perche' tutti leggono ogni voce come un preset."""
+	prima, ultimo = foto or ({}, 0)
+	ultimo = max(ultimo, _foto_id(dati)[1])
+	preset = [n for n, v in dati.items() if isinstance(v, dict)]
+	messi, presi = {}, set()
+	for nome in preset:
+		suo = prima.get(nome)
+		if suo and suo not in presi and _id_di(dati[nome]) in (None, suo):
+			messi[nome] = suo
+			presi.add(suo)
+	for nome in preset:
+		numero = _id_di(dati[nome])
+		if nome in messi:
+			continue
+		if numero is None or numero in presi:
+			ultimo += 1
+			numero = ultimo
+		messi[nome] = numero
+		presi.add(numero)
+	quanti, piu_alto = 0, max(presi, default=0)
+	for nome in preset:
+		vecchio, numero = dati[nome], messi[nome]
+		quanti += _id_di(vecchio) != numero
+		testa = {"id": numero}
+		if numero == piu_alto and ultimo > numero:
+			testa["ultimo_id"] = ultimo
+		# Un dizionario nuovo: lo stesso oggetto puo' stare sotto due nomi.
+		dati[nome] = {**testa, **{k: v for k, v in vecchio.items() if k not in ("id", "ultimo_id")}}
+	return quanti
+
 def _volume_del_testo(testo):
 	"""Il volume scritto come testo, letto come lo legge parse_vol_values: un
 	numero, o la coppia di una scivolata, fra 0 e 1. None se non si legge,
@@ -5880,7 +5949,7 @@ def _volume_assoluto(scarto, base):
 	return max(0.0, min(1.0, base + float(scarto)))
 
 class _Acusticator:
-    """V8.10.0 di mercoledì 9 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.5, UltraCode)
+    """V8.11.0 di sabato 26 dicembre 2026 - Gabriele Battaglia (IZ4APU) & ClaudIA (Claude Opus 5.6, modalità auto)
 
     Motore audio e libreria dei suoni del parco software.
 
@@ -5967,6 +6036,28 @@ class _Acusticator:
         Acusticator.firma(nomi, "meteora")      l'app firma uno o piu' preset
         Acusticator.togli_firma(nomi, "mess")   l'app non li usa piu'
         Acusticator.cambia_firma("vecchia", "nuova")  un'app che cambia nome
+        Acusticator.id("conferma")              l'id di un preset
+        Acusticator.nome(342)                   il nome del preset con quell'id
+
+    Ogni preset della collezione condivisa ha un id, un intero progressivo
+    che non cambia mai, nemmeno se il preset cambia nome, e che non si
+    riusa. Dove si passa il nome di un preset si puo' passare il suo id, e
+    dove se ne passa uno se ne puo' passare un elenco, anche misto:
+
+        Acusticator.play(342)                   come play con il nome
+        Acusticator.play([342, 17, "conferma"]) uno dopo l'altro
+        Acusticator.descrizione([342, 17])      la lista delle due descrizioni
+        Acusticator.firma([342, 17], "meteora") l'app li firma tutti e due
+
+    Un intero e' sempre un id, un testo sempre un nome: "342" e' un nome.
+    Con un elenco play li suona in sequenza, preset, descrizione, usato_da,
+    id e nome restituiscono una lista nello stesso ordine, e list tiene
+    soltanto quelli. Fa eccezione save, che scrive un preset per volta: con
+    un id sostituisce quello che ce l'ha. Un id che non c'e' si comporta
+    come un nome sconosciuto. Gli id li assegna aggiorna, chi scrive non se
+    ne occupa; le collezioni dei progetti non li hanno, quindi un id indica
+    sempre un suono di quella condivisa. Un'app che dice quale suono usa
+    per un evento mostri anche l'id: in Acu_Maker lo si cerca con #342.
 
     Le firme dicono quali app usano un preset: sono il campo usato_da, una
     lista di identificativi in minuscolo, subito dopo la descrizione, che
@@ -6586,6 +6677,9 @@ class _Acusticator:
         scrive, perche' riscriverlo cancellerebbe il resto, e lo dice su
         stderr. Un file che manca nasce vuoto e si riempie con cambia.
         Un'eccezione dentro cambia arriva a chi chiama, e il file resta com'era.
+        Dalla V8.11.0 nella collezione condivisa mette lui gli id: cambia puo'
+        aggiungere, copiare o riscrivere un preset senza pensarci. dati resta
+        per nome: da un id si passa con nome.
         Il lucchetto protegge soltanto da chi passa da qui: uno script che
         scrive il JSON da se' lo scavalca. Fra macchine diverse protegge git.
         """
@@ -6611,7 +6705,10 @@ class _Acusticator:
             if dati is None:
                 self._avvisa(f"{os.path.basename(percorso)} illeggibile: non la riscrivo")
                 return None
+            foto = _foto_id(dati)
             if cambia(dati) is not False:
+                if _e_numerata(percorso):
+                    _metti_id(dati, foto)
                 self._scrivi_atomico(percorso, dati)
         except OSError as e:
             self._avvisa(f"non riesco a scrivere {os.path.basename(percorso)}: {e}")
@@ -6629,12 +6726,43 @@ class _Acusticator:
         self._cache.clear()
 
     def _cerca(self, nome):
-        """Il primo preset con quel nome, e da quale collezione viene."""
+        """Il primo preset con quel nome o quell'id, e da quale collezione
+        viene. Gli id si cercano soltanto dove ci sono, cioe' nella condivisa."""
         for percorso in self._percorsi():
             dati = self._carica(percorso)
-            if dati and nome in dati:
-                return dati[nome], percorso
+            if not dati:
+                continue
+            chiave = nome
+            if _e_un_id(nome):
+                chiave = _nome_dell_id(dati, nome) if _e_numerata(percorso) else None
+            if chiave in dati:
+                return dati[chiave], percorso
         return None, None
+
+    def _elenco(self, nomi):
+        """Vero se nomi e' un elenco di preset, e non un nome o un id solo."""
+        return hasattr(nomi, "__iter__") and not isinstance(nomi, str)
+
+    def id(self, nome):
+        """L'id di un preset dal suo nome; None se il preset non c'e', o se
+        sta nella collezione di un progetto, che non ha id. Con un elenco, la
+        lista degli id."""
+        if self._elenco(nome):
+            return [self.id(uno) for uno in nome]
+        dati, percorso = self._cerca(nome)
+        return _id_di(dati) if percorso and _e_numerata(percorso) else None
+
+    def nome(self, numero):
+        """Il nome del preset con quell'id, None se non c'e'. Con un elenco,
+        la lista dei nomi."""
+        if self._elenco(numero):
+            return [self.nome(uno) for uno in numero]
+        for percorso in self._percorsi():
+            if _e_numerata(percorso):
+                trovato = _nome_dell_id(self._carica(percorso) or {}, numero)
+                if trovato is not None:
+                    return trovato
+        return None
 
     def preset(self, nome, volume=None, pan=None):
         """Restituisce (score, kind, adsr) pronti da passare al motore.
@@ -6647,7 +6775,11 @@ class _Acusticator:
         Restituisce (None, None, None) se il preset non esiste.
         Attenzione a non chiederlo due volte: uno score gia' spostato qui e
         poi passato all'oggetto chiamabile con un altro pan si sposta ancora.
+        nome puo' essere un id, o un elenco: allora restituisce la lista delle
+        terne, una per preset.
         """
+        if self._elenco(nome):
+            return [self.preset(uno, volume=volume, pan=pan) for uno in nome]
         dati, _ = self._cerca(nome)
         if dati is None:
             self._avvisa(f"preset sconosciuto: {nome}")
@@ -6712,7 +6844,15 @@ class _Acusticator:
         cio' che sarebbe successo sommando e tagliando: dei centocinque
         preset che si muovono, cinquantuno ci sbattevano.
         Con pan a zero non cambia un campione rispetto a chiamarlo senza.
+        nome puo' essere un id, o un elenco di nomi e di id: li suona uno dopo
+        l'altro, come un suono solo, e volume, pan e sync valgono per tutti.
+        Quelli che non ci sono si saltano, con l'avviso.
         """
+        if self._elenco(nome):
+            import numpy as np
+            pezzi = [_sintetizza(score, kind, adsr) for score, kind, adsr in self.preset(nome, volume=volume, pan=pan) if score]
+            pezzi = [p for p in pezzi if p is not None]
+            return bool(pezzi) and self.riproduci(np.concatenate(pezzi), fs=44100, sync=sync)
         score, kind, adsr = self.preset(nome, volume=volume, pan=pan)
         if not score:
             return False
@@ -6738,11 +6878,17 @@ class _Acusticator:
         maiuscole. app, dalla V8.9.0, tiene soltanto quelli che quell'app usa,
         cioe' che hanno il suo nome in usato_da: un filtro esatto, dove il
         testo cercando mess trovava anche messo.
+        Se il filtro e' un id, o un elenco di id e di nomi esatti, tiene
+        soltanto quei preset.
         """
         nomi = self._tutti()
         if app is not None:
             cercata = self._app(app)
             nomi = {n: v for n, v in nomi.items() if cercata in _firme_di(v)}
+        if _e_un_id(filtro):
+            filtro = [filtro]
+        if filtro is not None and self._elenco(filtro):
+            return sorted({self.nome(f) if _e_un_id(f) else f for f in filtro} & set(nomi))
         if not filtro:
             return sorted(nomi)
         cercato = str(filtro).lower()
@@ -6754,7 +6900,10 @@ class _Acusticator:
 
     def descrizione(self, nome):
         """La descrizione di un preset, stringa vuota se non ce l'ha. Dalla
-        V8.9.0 e' testo puro: le firme stanno in usato_da."""
+        V8.9.0 e' testo puro: le firme stanno in usato_da. nome puo' essere un
+        id, o un elenco: allora restituisce la lista delle descrizioni."""
+        if self._elenco(nome):
+            return [self.descrizione(uno) for uno in nome]
         dati, _ = self._cerca(nome)
         return "" if dati is None else str(dati.get("descrizione", ""))
 
@@ -6780,7 +6929,10 @@ class _Acusticator:
 
     def usato_da(self, nome):
         """Le app che usano un preset, in ordine: una lista nuova, vuota se
-        il preset non esiste o nessuna app lo usa."""
+        il preset non esiste o nessuna app lo usa. nome puo' essere un id, o
+        un elenco: allora restituisce una lista di liste."""
+        if self._elenco(nome):
+            return [self.usato_da(uno) for uno in nome]
         dati, _ = self._cerca(nome)
         return [] if dati is None else _firme_di(dati)
 
@@ -6798,6 +6950,14 @@ class _Acusticator:
                 conti[a] = conti.get(a, 0) + 1
         return dict(sorted(conti.items(), key=lambda c: (-c[1], c[0])))
 
+    def _dove_scrivere(self, percorso, nomi):
+        """La collezione da scrivere per aggiorna. Senza percorso, e con
+        soltanto degli id, e' quella condivisa, l'unica che li ha; altrimenti
+        decide aggiorna."""
+        if percorso is None and nomi and all(_e_un_id(n) for n in nomi):
+            return next(p for p in self._percorsi() if _e_numerata(p))
+        return percorso
+
     def _cambia_firme(self, nomi, cambia, percorso):
         """Applica cambia(firme) alla lista delle firme di ciascun preset, in
         una scrittura sola. Restituisce quanti preset sono cambiati, o None
@@ -6808,14 +6968,15 @@ class _Acusticator:
         senza risultati firmava l'intera collezione."""
         tutti = nomi is None
         if not tutti:
-            nomi = [nomi] if isinstance(nomi, str) else list(nomi)
+            nomi = [nomi] if isinstance(nomi, str) or _e_un_id(nomi) else list(nomi)
             if not nomi:
                 return 0
+            percorso = self._dove_scrivere(percorso, nomi)
         cambiati = []
 
         def tocca(dati):
             for nome in (list(dati) if tutti else nomi):
-                preset = dati.get(nome)
+                preset = dati.get(_nome_dell_id(dati, nome) if _e_un_id(nome) else nome)
                 if not isinstance(preset, dict):
                     self._avvisa(f"preset sconosciuto: {nome}, non lo firmo")
                     continue
@@ -6831,15 +6992,15 @@ class _Acusticator:
         return len(cambiati)
 
     def firma(self, nomi, app, percorso=None):
-        """Aggiunge l'app alle firme di uno o piu' preset: nomi e' un nome o
-        un elenco. Restituisce quanti preset ha cambiato, zero se l'app c'era
+        """Aggiunge l'app alle firme di uno o piu' preset: nomi e' un nome, un
+        id o un elenco. Restituisce quanti preset ha cambiato, zero se l'app c'era
         gia' dappertutto, None se non ha potuto scrivere. Un elenco vuoto, o
         None, non firma niente."""
         app = self._app(app)
         return self._cambia_firme([] if nomi is None else nomi, lambda firme: [*firme, app], percorso)
 
     def togli_firma(self, nomi, app, percorso=None):
-        """Toglie l'app dalle firme di uno o piu' preset. Restituisce quanti
+        """Toglie l'app dalle firme di uno o piu' preset, dati come in firma. Restituisce quanti
         ne ha cambiati, o None se non ha potuto scrivere. Un elenco vuoto, o
         None, non tocca niente."""
         app = self._app(app)
@@ -6848,7 +7009,7 @@ class _Acusticator:
     def cambia_firma(self, vecchia, nuova, nomi=None, percorso=None):
         """Sostituisce un'app con un'altra nelle firme, per esempio quando
         un'app cambia nome: in tutti i preset con nomi None, il predefinito,
-        o soltanto in quelli di nomi; un elenco vuoto non tocca niente.
+        o soltanto in quelli di nomi, dati come in firma; un elenco vuoto non tocca niente.
         Restituisce quanti preset ha cambiato, o None se non ha potuto
         scrivere."""
         vecchia, nuova = self._app(vecchia), self._app(nuova)
@@ -6902,6 +7063,8 @@ class _Acusticator:
         conosce; uno nuovo va in coda. Fino alla V8.6.5 riscriveva il file con
         la copia in memoria, e cancellava cio' che altri avevano aggiunto; e un
         file illeggibile diventava una collezione di un preset solo, issue 58.
+        Dalla V8.11.0 nome puo' essere l'id di un preset che c'e' gia', da
+        sostituire; a uno nuovo si da' il nome, e l'id arriva da solo.
         Restituisce True se ha scritto, False se non ha potuto, per esempio
         con il file illeggibile o occupato, e lo dice su stderr.
         """
@@ -6953,15 +7116,22 @@ class _Acusticator:
             "adsr": adsr if adsr is not None else [0.002, 0.0, 100.0, 0.002],
         }
 
+        ignoto = []
+
         def metti(dati):
-            vecchio = dati.get(nome)
+            vecchio = dati.get(_nome_dell_id(dati, nome) if _e_un_id(nome) else nome)
             if isinstance(vecchio, dict):
                 # Al suo posto, con i campi che save non conosce.
                 vecchio.update(campi)
+            elif _e_un_id(nome):
+                self._avvisa(f"nessun preset con l'id {nome}: non lo salvo")
+                ignoto.append(nome)
+                return False
             else:
                 dati[nome] = campi
+            return True
 
-        return self.aggiorna(metti, percorso) is not None
+        return self.aggiorna(metti, self._dove_scrivere(percorso, [nome])) is not None and not ignoto
 
 
 Acusticator = _Acusticator()

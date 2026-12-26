@@ -1,10 +1,10 @@
-Manuale Utente: Acu_Maker (v1.14.2)
+Manuale Utente: Acu_Maker (v1.15.0)
 
 Acu_Maker è un'utilità da riga di comando per la creazione, gestione e modifica di una libreria di suoni (preset) basati sulla funzione Acusticator.
 Dal menù principale è possibile:
 - Selezionare un preset esistente (digitando il suo nome breve).
 - Creare un nuovo preset vuoto (opzione '+').
-- Cercare preset per parola chiave (opzione '/'). Le parole cercate (anche parziali e non in sequenza) verranno confrontate con i nomi e le descrizioni dei preset. Se c'è un solo risultato, viene selezionato in automatico; altrimenti verrà mostrato un menù filtrato.
+- Cercare preset per parola chiave (opzione '/'). Le parole cercate (anche parziali e non in sequenza) verranno confrontate con i nomi, le descrizioni e gli ID dei preset; #342 cerca soltanto l'ID 342. Se c'è un solo risultato, viene selezionato in automatico; altrimenti verrà mostrato un menù filtrato.
 - Aprire un'altra collezione (opzione '!'), per esempio quella di un progetto come Terminal_Beast/sounds.json; Invio senza scrivere niente torna a quella condivisa. La si può aprire anche da subito, passandone il percorso: Acu_Maker.py ..\Terminal_Beast\sounds.json. Una collezione che non esiste si crea, con la sua cartella; un file che non è una collezione di preset si rifiuta, e si resta su quella di prima. Un preset è una voce con uno score: dalla 1.13.14 si rifiuta anche un file di impostazioni a sezioni, come projects.json, che prima passava e che la pulizia dei doppioni riscriveva lasciandone una sezione sola.
 - Scegliere la scheda audio su cui suonare (opzione '*').
 - Ascoltare i preset uno dopo l'altro nel player (opzione '\'): vedi il capitolo dedicato.
@@ -15,12 +15,23 @@ I preset stanno nel file "Acu_Collection.json". Dalla versione 1.9.0 ogni cambia
 # Struttura dei Preset
 
 Ogni preset è identificato da un NOME BREVE (univoco, max 50 caratteri, senza spazi) e contiene:
+- Un ID: un numero intero progressivo, che lo indica in modo univoco. Vedi il capitolo dedicato.
 - Una DESCRIZIONE libera.
 - Uno SCORE: Una sequenza di quartine (note).
 - Un KIND: Il tipo di onda. Le prime quattro sono intonate: 1=Sinusoide,
   2=Quadra, 3=Triangolare, 4=Dente di sega. Le altre quattro sono rumore:
   5=bianco, 6=rosa, 7=marrone, 8=azzurro.
 - Un inviluppo ADSR: Attacco, Decadimento, Sustain e Rilascio.
+
+# Gli ID dei preset
+
+Dalla versione 1.15.0 ogni preset della collezione condivisa ha un ID, un numero intero progressivo. Serve a riconoscere in fretta un suono: un'app dice l'ID del suono che usa per un certo evento, e con quel numero lo si trova qui.
+- L'ID nasce con il preset e non cambia più: lo segue anche quando lo si rinomina, lo si modifica o se ne cambia la descrizione. Un preset nuovo, anche nato con Salva come, riceve il numero successivo al più alto mai assegnato; l'ID di un preset eliminato non si riusa.
+- L'ID si legge all'inizio della descrizione negli elenchi, quando si seleziona un preset, dopo un salvataggio con nome e nel prompt del player.
+- Nella ricerca un numero, come 342, trova il preset con quell'ID e anche quelli che hanno quel numero nel nome o nella descrizione; con il cancelletto, #342, trova soltanto l'ID. Nel player vale lo stesso #342 dopo il tasto [/].
+- I programmi possono passare ai metodi di Acusticator un ID, o un elenco, al posto dei nomi; Acusticator.id e Acusticator.nome passano dal nome all'ID e viceversa.
+- Gli ID li assegna Acusticator quando scrive. Se un preset arriva nel file per un'altra strada, per esempio unendo due rami di git, Acu_Maker gli dà l'ID all'apertura e lo dice; se due preset hanno lo stesso ID, lo tiene il primo del file.
+- Le collezioni dei progetti, come quella di Terminal_Beast, non hanno ID: così un ID indica sempre un suono solo.
 
 # Dettaglio della quartina dello Score
 
@@ -96,7 +107,7 @@ Dalla versione 1.12.0 l'opzione '\' del menu principale apre un player semplific
 - [Inizio] e [Fine] : il primo e l'ultimo preset.
 - [Spazio] : riascolta il preset attuale.
 - [n] : chiede il numero del preset a cui andare; Invio lascia quello attuale.
-- [/] : chiede un nome, o una parte, e va alla prima occorrenza: prima fra i nomi che cominciano così, poi fra quelli che lo contengono.
+- [/] : chiede un nome, o una parte, e va alla prima occorrenza: prima fra i nomi che cominciano così, poi fra quelli che lo contengono. Con il cancelletto davanti, #342, va al preset con quell'ID.
 - [Invio] : suona i preset in sequenza, dall'attuale in avanti, uno dopo l'altro, finché non premi un tasto qualsiasi o la collezione finisce. Ci si ferma sul preset che stava suonando.
 - [c] : carica nell'editor il preset su cui sei, come Carica nel menu del preset. Uscendo dall'editor torni al player, sullo stesso preset. Dalla versione 1.14.0.
 - [k] : zittisce.
@@ -106,7 +117,7 @@ Dalla versione 1.12.0 l'opzione '\' del menu principale apre un player semplific
 # Le firme: quali app usano un preset
 
 Dalla versione 1.13.0 le firme non stanno più in fondo alla descrizione, come "Usato da: meteora, mess.", ma in un campo loro del preset, usato_da: la lista delle app che lo usano, in minuscolo e in ordine, subito dopo la descrizione. La descrizione resta testo puro, e toccarla non può più rovinare le firme. Quando nessuna app usa un preset il campo non c'è. Il prefisso del nome, come mess_ o meteora_, non dice più niente: conta chi usa il preset, non chi l'ha creato. Con la migrazione del 12 novembre 2026 le firme sono passate dalle descrizioni al campo, e l'app del prefisso è entrata nell'usato_da dei suoi preset.
-Per Gabriele la lettura non cambia: il menu principale e la ricerca mostrano la descrizione con le firme ricomposte in coda, come prima.
+Per Gabriele la lettura non cambia: il menu principale e la ricerca mostrano la descrizione con le firme ricomposte in coda, come prima, e dalla 1.15.0 con l'ID davanti.
 - Nella ricerca, una parola che comincia con la chiocciola, come @mess, vuole quell'app esatta fra le firme: non trova più messo cercando mess. Le altre parole si cercano nel nome, nella descrizione e fra le firme.
 - Scelto un preset, Acu_Maker dice quante e quali app lo usano, e il menu delle azioni ha la voce [f], le firme: si può aggiungere un'app, toglierne una, o cambiarne il nome soltanto lì. Le scritture sono sicure come i salvataggi. Il punto, o Esc, o Invio senza scrivere il nome dell'app, tornano indietro.
 - Salvando con nome un preset nuovo le firme non si copiano: un preset appena nato non lo usa ancora nessuna app.

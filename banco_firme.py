@@ -123,7 +123,7 @@ with tempfile.TemporaryDirectory() as cartella:
 	dati = leggi(copia)
 	prova("firma due preset in una chiamata e una scrittura", esito == 2 and len(scritture) == 1 and all(dati[n]["usato_da"] == ["banco"] for n in nomi[:2]),
 		  (esito, len(scritture)))
-	prova("e la firma nuova sta subito dopo la descrizione", list(dati[nomi[0]])[:2] == ["descrizione", "usato_da"], list(dati[nomi[0]]))
+	prova("e la firma nuova sta subito dopo la descrizione", [c for c in dati[nomi[0]] if c != "id"][:2] == ["descrizione", "usato_da"], list(dati[nomi[0]]))
 	scritture.clear()
 	esito, _ = zitto(Acusticator.firma, nomi[:2], "banco", percorso=copia)
 	prova("firmare di nuovo non cambia niente e non scrive", esito == 0 and scritture == [])
@@ -191,9 +191,9 @@ with tempfile.TemporaryDirectory() as cartella:
 	zitto(coll.apri)
 	v = coll.dati[nome_firmato]
 	prova("Acu_Maker mostra la descrizione con le firme ricomposte in coda",
-		  am.descrizione_mostrata(v) == f"{v['descrizione']} Usato da: {', '.join(v['usato_da'])}.", am.descrizione_mostrata(v)[-60:])
+		  am.descrizione_mostrata(v) == f"ID {v['id']}. {v['descrizione']} Usato da: {', '.join(v['usato_da'])}.", am.descrizione_mostrata(v)[-60:])
 	senza = next(n for n, x in coll.dati.items() if "usato_da" not in x)
-	prova("e senza firme la descrizione e' quella", am.descrizione_mostrata(coll.dati[senza]) == coll.dati[senza]["descrizione"])
+	prova("e senza firme la descrizione e' quella", am.descrizione_mostrata(coll.dati[senza]) == f"ID {coll.dati[senza]['id']}. {coll.dati[senza]['descrizione']}")
 	trovati = am.cerca(coll.dati, f"@{app_piu}")
 	prova(f"la ricerca @{app_piu} trova esattamente i preset che l'app usa", sorted(trovati) == Acusticator.usati_da(app_piu), len(trovati))
 	prova("e un'app che non c'e' non trova niente", am.cerca(coll.dati, "@app_che_non_esiste") == {})
